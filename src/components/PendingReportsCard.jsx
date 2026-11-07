@@ -3,20 +3,25 @@ import "./PendingReportsCard.css";
 import { useState } from 'react';
 import {Link} from 'react-router-dom';
 import {FaClock,FaCheck, FaCheckCircle} from 'react-icons/fa';
+import ReportCard from './ReportCard';
 
 
 
 function PendingReportsCard() {
     const [reports, setReports] = useState([
-        { id: "1", name: "Report1", priority: "High", reporter: "Person1", building: "101", status: "Pending", view: "View" },
-        { id: "2", name: "Report2", priority: "Medium", reporter: "Person2", building: "102", status: "Resolved", view: "View" },
-        { id: "3", name: "Report3", priority: "Low", reporter: "Person3", building: "103", status: "Pending", view: "View" },
-        { id: "4", name: "Report4", priority: "High", reporter: "Person4", building: "104", status: "Resolved", view: "View" },
-        { id: "5", name: "Report5", priority: "Medium", reporter: "Person5", building: "105", status: "Pending", view: "View" },
-        { id: "6", name: "Report6", priority: "Low", reporter: "Person6", building: "106", status: "Resolved", view: "View" },
-        { id: "7", name: "Report7", priority: "High", reporter: "Person7", building: "107", status: "Pending", view:"View" },
-        { id: "8", name: "Report8", priority: "Medium", reporter: "Person8", building: "108", status: "Assigned", view:"View" }
+        { id: "1",title: "Report 1", name: "Report1", priority: "High", reporter: "Person1", location: "101", status: "Pending", view: "View",Evidence: "/assets/brokenAC.jpg" },
+        { id: "2", name: "Report2", priority: "Medium", reporter: "Person2", location: "102", status: "Resolved", view: "View" },
+        { id: "3", name: "Report3", priority: "Low", reporter: "Person3", location: "103", status: "Pending", view: "View" },
+        { id: "4", name: "Report4", priority: "High", reporter: "Person4", location: "104", status: "Resolved", view: "View" },
+        { id: "5", name: "Report5", priority: "Medium", reporter: "Person5", location: "105", status: "Pending", view: "View" },
+        { id: "6", name: "Report6", priority: "Low", reporter: "Person6", location: "106", status: "Resolved", view: "View" },
+        { id: "7", name: "Report7", priority: "High", reporter: "Person7", location: "107", status: "Pending", view:"View" },
+        { id: "8", name: "Report8", priority: "Medium", reporter: "Person8", location: "108", status: "Assigned", view:"View", Evidence: "/assets/brokenAC.jpg" }
     ]);
+
+    const [showReport, setShowReport] = useState(false);
+    const [selectedReport, setSelectedReport] = useState(null);
+
 
     const [search, setSearch] = useState("");
     const [priority, setPriority] = useState("All");
@@ -43,12 +48,30 @@ function PendingReportsCard() {
         else if (status == "Resolved") { return <Badge bg="success" ><FaCheckCircle /> Resolved</Badge> }
     }
 
+    const handleView = report => {
+        setSelectedReport(report);
+        setShowReport(true);
+    }
+    const handleBack = () => {
+        setShowReport(false);
+        setSelectedReport(null);
+    }
+
     return (
         <div id="assignedReportsContainer">
 
 
 
         <Card style={{width:"80%", borderRadius:"20px"}}>
+            {(showReport) ? (<div style={{display:"flex",flexDirection:"column",alignItems:"baseline",justifyContent:"left"}}>
+                <Button variant="link" style={{textDecoration:"none", color:"green",fontWeight:"bold",margin:"1rem"}} onClick={handleBack} >← Back</Button>
+                <ReportCard
+                {...selectedReport}
+                 />
+                 </div>
+            ) : (
+                <>
+            
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"1rem",gap:"1rem"}}>
             <Form.Control placeholder="Search by report name of ID" value={search} onChange={(e) => setSearch(e.target.value)} />
             <Form.Select value={priority} onChange={(e) => setPriority(e.target.value)}>
@@ -84,7 +107,9 @@ function PendingReportsCard() {
                             <td>{report.reporter}</td>
                             <td>{report.building}</td>
                             <td>{statusBadge(report.status)}</td>
-                            <td>{<Link style={{textDecoration:"none",color:"green",fontWeight:"bold"}} to={`/pendingReports/${report.id}`}>View →</Link>
+                            <td>{<Button variant="link" style={{textDecoration:"none",color:"green",fontWeight:"bold"}}
+                                onClick={() => handleView(report)} 
+                            >View →</Button>
                                 }</td>
                         </tr>
                     ))}
@@ -92,6 +117,7 @@ function PendingReportsCard() {
                 
             </Table>
             <div style={{fontWeight:"bold",padding:"0.5rem"}}>Showing {filteredReports.length} of {reports.length} </div>
+                       </>)}
                         </Card>
         </div>
     )
