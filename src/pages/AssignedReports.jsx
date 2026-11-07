@@ -5,6 +5,7 @@ import { useState } from 'react';
 import "./AssignedReports.css";
 
 
+
 function AssignedReports() {
         const [reports,setReports] = useState([
             {
@@ -14,7 +15,7 @@ function AssignedReports() {
                 reporter: "John Doe",
                 email: "john.doe@example.com",
                 location: "123 Main St, Anytown, USA",
-                evidence: "evidence1.jpg",
+                evidence: "/src/assets/brokenAC.jpg",
                 description: "This is a description of the report.",
                 activity: "Activity 1"
             },
@@ -25,7 +26,7 @@ function AssignedReports() {
                 reporter: "Jane Smith",
                 email: "jane.smith@example.com",
                 location: "456 Oak Ave, Somewhere, USA",
-                evidence: "evidence2.jpg",
+                evidence: "/src/assets/brokenAC2.jpg",
                 description: "This is a description of the second report.",
                 activity: "Activity 2"
             }
@@ -38,10 +39,10 @@ function AssignedReports() {
                 id="TechSideBar"
                 role="Technician"
                 elms={[
-                    { name: "View pending reports", link: "/PendingReports" },
-                    { name: "View assigned reports", link: "/AssignedReports" }
+                    { name: "View pending reports", link: "/Technician/PendingReports" },
+                    { name: "View assigned reports", link: "/Technician/AssignedReports" }
                 ]} />
-                <div id="assignedReportsContainer">
+                <div id="assignedReportsContainer"                >
                 {reports.map((report) => (
                     <ReportCard 
                     title={report.title}

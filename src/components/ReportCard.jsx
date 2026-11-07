@@ -17,7 +17,7 @@ function ReportCard(props) {
 
     return (
         <div id="ReportCardContainer">
-            <Card>
+            <Card style= {{width: "100%",borderRadius:"15px"}}>
                {(!choice) ? (<>
                 <Card.Header>{props.title}</Card.Header>
                 <Card.Body>
@@ -31,7 +31,7 @@ function ReportCard(props) {
                         <span>{props.location}</span>
 
                         <div style={{ opacity: "0.7" }}>Evidence</div>
-                        <span>{props.evidence}</span>
+                        <span>{<img src={props.evidence} alt="Evidence" />}</span>
 
                         <div style={{ opacity: "0.7" }}>Description</div>
                         <span>{props.description}</span>
@@ -41,7 +41,7 @@ function ReportCard(props) {
 
                     </Table>
                 </Card.Body>
-                <Card.Footer>
+                <Card.Footer style={{display:"flex",justifyContent:"center",gap:"1rem",alignItems:"center"}}>
                     <Button variant="success" value="Accept" onClick={(e) => handleChoice(e)}>Accept</Button>
                     <Button variant="danger" value="Reject" onClick={(e) => handleChoice(e)}>Reject</Button>
                 </Card.Footer>
