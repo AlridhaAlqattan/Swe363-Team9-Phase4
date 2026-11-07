@@ -1,11 +1,35 @@
-import AssignedReportsCard from "../components/PendingReportsCard";
+import ReportCard from "../components/ReportCard";
 import Sidebar from "../components/Sidebar";
 import "./Technician.css";
-
+import { useState } from 'react';
+import "./AssignedReports.css";
 
 
 function AssignedReports() {
-
+        const [reports,setReports] = useState([
+            {
+                title: "Report 1, High Priority",
+                name: "Report 1",
+                priority: "High",
+                reporter: "John Doe",
+                email: "john.doe@example.com",
+                location: "123 Main St, Anytown, USA",
+                evidence: "evidence1.jpg",
+                description: "This is a description of the report.",
+                activity: "Activity 1"
+            },
+            {
+                title: "Report 2, Medium Priority",
+                name: "Report 2",
+                priority: "Medium",
+                reporter: "Jane Smith",
+                email: "jane.smith@example.com",
+                location: "456 Oak Ave, Somewhere, USA",
+                evidence: "evidence2.jpg",
+                description: "This is a description of the second report.",
+                activity: "Activity 2"
+            }
+        ]);
 
     return (
         <div id="TechContainer" >
@@ -14,13 +38,23 @@ function AssignedReports() {
                 id="TechSideBar"
                 role="Technician"
                 elms={[
-                    { name: "View pending reports", link: "/pendingReports" },
-                    { name: "View assigned reports", link: "/assignedReports" }
+                    { name: "View pending reports", link: "/PendingReports" },
+                    { name: "View assigned reports", link: "/AssignedReports" }
                 ]} />
-
-            <p style={{ textAlign: "center", fontWeight: "bold", fontSize: "30px" }}>Check the Sidebar for available options.</p>
-
-                <AssignedReportsCard />
+                <div id="assignedReportsContainer">
+                {reports.map((report) => (
+                    <ReportCard 
+                    title={report.title}
+                    name={report.name}
+                    priority={report.priority}
+                    reporter={report.reporter}
+                    email={report.email}
+                    location={report.location}
+                    evidence={report.evidence}
+                    description={report.description}
+                    activity={report.activity} />
+                ))}
+                </div>
 
 
         </div>

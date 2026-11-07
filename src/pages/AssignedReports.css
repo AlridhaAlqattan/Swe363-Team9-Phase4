@@ -1,0 +1,8 @@
+#assignedReportsContainer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 70%;
+    flex-direction:column;
+    gap: 1rem;
+}

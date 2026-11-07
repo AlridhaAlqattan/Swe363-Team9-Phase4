@@ -4,7 +4,7 @@ import './App.css'
 import Login from './pages/Login';
 import Technician from './pages/Technician';
 import PendingReports from './pages/PendingReports';
-
+import AssignedReports from './pages/AssignedReports';
 
 function App() {
 
@@ -15,6 +15,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/Technician" element={<Technician />} />
         <Route path="/Technician/PendingReports" element={<PendingReports />} />
+        <Route path="Technician/AssignedReports" element={<AssignedReports />} />
       </Routes>
       </BrowserRouter>
     </>

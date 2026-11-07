@@ -1,0 +1,64 @@
+import './ReportCard.css';
+import { Table, Form, Badge, Button, Card } from 'react-bootstrap';
+import { useState } from 'react';
+
+function ReportCard(props) {
+    const [choice,setChoice] = useState("");
+
+    const priorityBadge = priority => {
+        if (priority == "High") { return <Badge bg="danger" >High</Badge> }
+        else if (priority == "Medium") { return <Badge bg="warning">Medium</Badge> }
+        else if (priority == "Low") { return <Badge bg="success" >Low</Badge> }
+    }
+
+    const handleChoice= event => {
+        setChoice(event.target.value);
+    }
+
+    return (
+        <div id="ReportCardContainer">
+            <Card>
+               {(!choice) ? (<>
+                <Card.Header>{props.title}</Card.Header>
+                <Card.Body>
+                    <Table>
+                        <div>{priorityBadge(props.priority)}</div>
+                        <div style={{ opacity: "0.7" }}>Reporter</div>
+                        <span>{props.reporter}</span>
+                        <div style={{ opacity: "0.7" }}>Contact Email</div>
+                        <span>{props.email}</span>
+                        <div style={{ opacity: "0.7" }}>Location</div>
+                        <span>{props.location}</span>
+
+                        <div style={{ opacity: "0.7" }}>Evidence</div>
+                        <span>{props.evidence}</span>
+
+                        <div style={{ opacity: "0.7" }}>Description</div>
+                        <span>{props.description}</span>
+
+                        <div style={{ opacity: "0.7" }}>Activity</div>
+                        <span>{props.activity}</span>
+
+                    </Table>
+                </Card.Body>
+                <Card.Footer>
+                    <Button variant="success" value="Accept" onClick={(e) => handleChoice(e)}>Accept</Button>
+                    <Button variant="danger" value="Reject" onClick={(e) => handleChoice(e)}>Reject</Button>
+                </Card.Footer>
+                </>
+                ) 
+                : (
+                    (choice ==="Accept") ? (<p>Report accepted successfully</p>):
+                    (<p>Report rejected successfully</p>)
+                ) 
+                }
+
+            </Card>
+        </div>
+
+
+    )
+
+}
+
+export default ReportCard;
