@@ -9,7 +9,8 @@ import ReportCard from './ReportCard';
 
 function PendingReportsCard() {
     const [reports, setReports] = useState([
-        { id: "1",title: "Report 1", name: "Report1", priority: "High", reporter: "Person1", location: "101", status: "Pending", view: "View",Evidence: "/assets/brokenAC.jpg" },
+        { id: "1",title: "Report 1", name: "Report1", priority: "High", reporter: "Person1", location: "101", status: "Pending",
+             view: "View",evidence: "/src/assets/brokenAC.jpg", description: "This is a description of the report.", activity: "12:00 PM, 2023/10/01" },
         { id: "2", name: "Report2", priority: "Medium", reporter: "Person2", location: "102", status: "Resolved", view: "View" },
         { id: "3", name: "Report3", priority: "Low", reporter: "Person3", location: "103", status: "Pending", view: "View" },
         { id: "4", name: "Report4", priority: "High", reporter: "Person4", location: "104", status: "Resolved", view: "View" },
@@ -58,17 +59,20 @@ function PendingReportsCard() {
     }
 
     return (
-        <div id="assignedReportsContainer">
+        <div id="pendingReportsContainer">
 
 
 
         <Card style={{width:"80%", borderRadius:"20px"}}>
-            {(showReport) ? (<div style={{display:"flex",flexDirection:"column",alignItems:"baseline",justifyContent:"left"}}>
+            {(showReport) ? (
+                <>
+                <div style={{display:"flex",flexDirection:"column",alignItems:"baseline",justifyContent:"left"}}>
                 <Button variant="link" style={{textDecoration:"none", color:"green",fontWeight:"bold",margin:"1rem"}} onClick={handleBack} >← Back</Button>
-                <ReportCard
+                </div>
+                <ReportCard style={{width:"100%"}}
                 {...selectedReport}
                  />
-                 </div>
+                 </>
             ) : (
                 <>
             
@@ -105,7 +109,7 @@ function PendingReportsCard() {
                             <td><span style={{opacity:0.6,fontStyle:"italic"}}>{report.id}</span><p>{report.name}</p></td>
                             <td>{priorityBadge(report.priority)}</td>
                             <td>{report.reporter}</td>
-                            <td>{report.building}</td>
+                            <td>{report.location}</td>
                             <td>{statusBadge(report.status)}</td>
                             <td>{<Button variant="link" style={{textDecoration:"none",color:"green",fontWeight:"bold"}}
                                 onClick={() => handleView(report)} 

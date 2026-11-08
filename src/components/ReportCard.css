@@ -2,3 +2,20 @@
     display:flex;
     width:70%
 }
+
+#pendingReportsContainer #ReportCardContainer {
+    display:flex;
+    width:100%;
+
+}
+
+.choiceMade {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:1rem;
+    color:rgb(93, 93, 127);
+    font-weight:bold;
+    font-size:2rem;
+    text-align:center;
+}

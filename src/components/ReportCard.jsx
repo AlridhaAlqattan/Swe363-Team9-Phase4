@@ -19,7 +19,7 @@ function ReportCard(props) {
         <div id="ReportCardContainer">
             <Card style= {{width: "100%",borderRadius:"15px"}}>
                {(!choice) ? (<>
-                <Card.Header>{props.title}</Card.Header>
+                <Card.Header>{props.id} - {props.title}</Card.Header>
                 <Card.Body>
                     <Table>
                         <div>{priorityBadge(props.priority)}</div>
@@ -48,8 +48,8 @@ function ReportCard(props) {
                 </>
                 ) 
                 : (
-                    (choice ==="Accept") ? (<p>Report accepted successfully</p>):
-                    (<p>Report rejected successfully</p>)
+                    (choice ==="Accept") ? (<p className="choiceMade">Report accepted successfully</p>):
+                    (<p className="choiceMade">Report rejected successfully</p>)
                 ) 
                 }
 

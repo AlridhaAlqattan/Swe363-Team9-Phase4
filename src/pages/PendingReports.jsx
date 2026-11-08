@@ -1,7 +1,9 @@
 import PendingReportsCard from "../components/PendingReportsCard";
 import Sidebar from "../components/Sidebar";
 import "./Technician.css";
-
+import "./PendingReports.css";
+import {useState} from 'react';
+import ReportCard from "../components/ReportCard";
 
 
 
@@ -9,6 +11,7 @@ function PendingReports() {
 
 
     return (
+
         <div id="TechContainer" >
             <p id="TechHeader">Technician Workspace</p>
             <Sidebar
@@ -19,9 +22,9 @@ function PendingReports() {
                     { name: "View assigned reports", link: "/Technician/AssignedReports" }
                 ]} />
 
-
+            
                 <PendingReportsCard />
-
+         
 
         </div>
     )
