@@ -1,9 +1,29 @@
 import './ReportCard.css';
 import { Table, Form, Badge, Button, Card } from 'react-bootstrap';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 function ReportCard(props) {
     const [choice,setChoice] = useState("");
+    const [available, setAvailable] = useState(true);
+    const [availableMessage, setAvailableMessage] = useState("");
+
+    useEffect(() => {
+        if (props.status === "Assigned"){
+            setAvailable(false);
+            setAvailableMessage("Report is already assigned to a technician");
+        }
+
+        else if (props.status === "Resolved") {
+            setAvailable(false);
+            setAvailableMessage("Report has already been resolved");
+        }
+
+        else {
+            setAvailable(true);
+            setAvailableMessage("");
+        }
+
+    }, [props.status])
 
     const priorityBadge = priority => {
         if (priority == "High") { return <Badge bg="danger" >High</Badge> }
@@ -42,8 +62,13 @@ function ReportCard(props) {
                     </Table>
                 </Card.Body>
                 <Card.Footer style={{display:"flex",justifyContent:"center",gap:"1rem",alignItems:"center"}}>
+                    {(available) ? (<>
                     <Button variant="success" value="Accept" onClick={(e) => handleChoice(e)}>Accept</Button>
+                    
                     <Button variant="danger" value="Reject" onClick={(e) => handleChoice(e)}>Reject</Button>
+                    </>) : (
+                        <span>{availableMessage}</span>
+                    )}
                 </Card.Footer>
                 </>
                 ) 

@@ -83,3 +83,9 @@
 @media screen and (width: 768px) {
     #imgBlock {display:none;}
 }
+
+#sendEmail {
+    background-color: rgb(174, 246, 174);
+    border: solid 3px rgb(174, 246, 174);
+    box-shadow: 0.2rem 0.2rem 0.2rem rgb(182, 209, 182);
+}

@@ -11,13 +11,13 @@ function PendingReportsCard() {
     const [reports, setReports] = useState([
         { id: "1",title: "Report 1", name: "Report1", priority: "High", reporter: "Person1", location: "101", status: "Pending",
              view: "View",evidence: "/src/assets/brokenAC.jpg", description: "This is a description of the report.", activity: "12:00 PM, 2023/10/01" },
-        { id: "2", name: "Report2", priority: "Medium", reporter: "Person2", location: "102", status: "Resolved", view: "View" },
-        { id: "3", name: "Report3", priority: "Low", reporter: "Person3", location: "103", status: "Pending", view: "View" },
-        { id: "4", name: "Report4", priority: "High", reporter: "Person4", location: "104", status: "Resolved", view: "View" },
-        { id: "5", name: "Report5", priority: "Medium", reporter: "Person5", location: "105", status: "Pending", view: "View" },
-        { id: "6", name: "Report6", priority: "Low", reporter: "Person6", location: "106", status: "Resolved", view: "View" },
-        { id: "7", name: "Report7", priority: "High", reporter: "Person7", location: "107", status: "Pending", view:"View" },
-        { id: "8", name: "Report8", priority: "Medium", reporter: "Person8", location: "108", status: "Assigned", view:"View", Evidence: "/assets/brokenAC.jpg" }
+        { id: "2", name: "Report2", priority: "Medium", reporter: "Person2", location: "102", status: "Resolved"},
+        { id: "3", name: "Report3", priority: "Low", reporter: "Person3", location: "103", status: "Pending"},
+        { id: "4", name: "Report4", priority: "High", reporter: "Person4", location: "104", status: "Resolved"},
+        { id: "5", name: "Report5", priority: "Medium", reporter: "Person5", location: "105", status: "Assigned" },
+        { id: "6", name: "Report6", priority: "Low", reporter: "Person6", location: "106", status: "Resolved"},
+        { id: "7", name: "Report7", priority: "High", reporter: "Person7", location: "107", status: "Pending" },
+        { id: "8", name: "Report8", priority: "Medium", reporter: "Person8", location: "108", status: "Assigned", evidence: "/src/assets/brokenAC.jpg" }
     ]);
 
     const [showReport, setShowReport] = useState(false);

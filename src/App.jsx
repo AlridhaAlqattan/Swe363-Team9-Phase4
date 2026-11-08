@@ -16,6 +16,7 @@ function App() {
         <Route path="/Technician" element={<Technician />} />
         <Route path="/Technician/PendingReports" element={<PendingReports />} />
         <Route path="Technician/AssignedReports" element={<AssignedReports />} />
+        <Route path="*" element={<Login />} />
       </Routes>
       </BrowserRouter>
     </>
