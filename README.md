@@ -275,8 +275,6 @@ Swe363-Team9-Phase4-Merged/
 
 ## Team members and roles
 
-The supplied project files identify the project as **SWE 363 Team 9**, but do not include the team members' names or their assigned responsibilities. Complete the table below with the team's actual details before submitting the repository.
-
 | Team member | Role / contribution |
 |---|---|
 | `Alridha Alqattam` | `Back end developer` |
