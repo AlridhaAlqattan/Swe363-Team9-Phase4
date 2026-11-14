@@ -4,11 +4,11 @@
 
 ## Project description
 
-KFUPM Building Maintenance is a React front-end for managing building maintenance operations. It provides separate workspaces for administrators and technicians.
+KFUPM Building Maintenance is a React front-end for managing building maintenance operations. It provides separate workspaces for administrators and technicians and reporter.
 
-Administrators can manage registered accounts and buildings, review maintenance reports, assign technicians, update report information, and view system statistics. Technicians can view pending reports and review reports assigned to them.
+Administrators can manage registered accounts and buildings, review maintenance reports, assign technicians, update report information, and view system statistics. Technicians can view pending reports and review reports assigned to them. Reporter can send new reports and view his old reports.
 
-This project version is a front-end demonstration. The administrator screens use sample data stored in the browser, while the technician report pages retain their own local sample state. There is no connected production backend. Reporter-facing screens such as submitting a new report and viewing service history are not included in this version.
+This project version is a front-end demonstration. The administrator screens use sample data stored in the browser, while the technician report pages retain their own local sample state. There is no connected production backend. Reporter-facing screens are ready to use with simple mock data.
 
 ## Main functionality
 
@@ -26,31 +26,33 @@ This project version is a front-end demonstration. The administrator screens use
 - Open report cards and review report information.
 - View assigned reports and use the existing technician report actions.
 
-### Reporter workspace (standalone)
+### Reporter workspace (outside)
 
 The Reporter workspace allows KFUPM users to create and track
 building maintenance reports.
 
 Features:
-- Search, filter, and select campus buildings.
-- Create maintenance reports with required field validation.
+- Search for and select campus buildings.
+- Create maintenance reports with required-field validation.
 - Upload, preview, and remove optional photos.
-- Submit reports and receive confirmation.
-- View report history and detailed report information.
-- Search, sort, and filter reports.
-- Rate resolved maintenance reports.
+- Submit reports and view confirmation.
+- View, search, sort, and filter report history.
+- View report details and rate resolved reports.
 - Prevent duplicate ratings.
 - View notifications and mark them as read.
-- Preserve reports and ratings using browser localStorage.
-- Responsive interface for desktop and mobile devices.
+- Save demo reports and ratings in browser localStorage.
+- Use a responsive interface on desktop and mobile devices.
 
-The Reporter workspace is currently a standalone React application.
+The reporter workspace has its own layout. It does not use the Administrator and Technician layout.
 
 ### Authentication and navigation
 
-- Administrator and technician accounts use separate login routes.
-- Route guards restrict administrator and technician workspaces by account role.
-- Both workspaces use the shared application layout and navigation shell.
+- The login screen includes a role selector for Administrator, Technician, and Reporter.
+- all login routes use the same login component; each route opens with its corresponding role selected.
+- After a successful mock login, each role go to its specific page.
+- there are restrictions to each workspace to login.
+- Reporter sign-out clears the shared login state and returns.
+- Administrator and Technician share a layout, while reporter have its own.
 
 ## Requirements
 
@@ -110,12 +112,13 @@ The Node.js versions above match the engine requirements declared by the Vite an
 
 ### Demo accounts
 
-The current mock authentication uses the same demonstration password for active staff accounts.
+Mock authentication uses the demonstration password for active demo accounts.
 
 | Workspace | Email | Password |
 |---|---|---|
 | Administrator | `alex.carter@kfupm.edu.sa` | `admin123` |
 | Technician | `liam.chen@kfupm.edu.sa` | `admin123` |
+| Reporter | `Abdulrahman.Alawfi@kfupm.edu.sa`| `admin123` |
 
 These are demonstration credentials only. They must not be used as real production credentials.
 
@@ -135,6 +138,13 @@ These are demonstration credentials only. They must not be used as real producti
 3. Open **Pending Reports** to review reports awaiting assignment.
 4. Open **Assigned Reports** to view reports assigned to the technician.
 
+### Reporter workflow
+
+1. Open `http://localhost:5173/login`.
+2. Sign in using the rporter demo account.
+3. Open **Start new report** to make a new report
+4. Open **View History** to view old reports done by the signed reporter
+
 ### Available routes
 
 | Route | Page | Access |
@@ -152,6 +162,16 @@ These are demonstration credentials only. They must not be used as real producti
 | `/Technician` | Technician workspace | Technician |
 | `/Technician/PendingReports` | Pending Reports | Technician |
 | `/Technician/AssignedReports` | Assigned Reports | Technician |
+| `/reporter/login` | Shared login page with Reporter selected | Public login |
+| `/reporter` | Reporter workspace entry; redirects to New Report | Reporter |
+| `/reporter/new` | New Report home | Reporter |
+| `/reporter/new/buildings` | Building selection | Reporter |
+| `/reporter/new/buildings/:buildingId` | New report form for a building | Reporter |
+| `/reporter/new/saved/:id` | Report submission confirmation | Reporter |
+| `/reporter/history` | Reporter’s report history | Reporter |
+| `/reporter/history/:id` | Reporter report details | Reporter |
+| `/reporter/history/:id/rate` | Rate a resolved report | Reporter |
+| `/reporter/history/:id/rated` | Rating confirmation | Reporter |
 
 ### Data persistence and reset
 
@@ -162,18 +182,31 @@ localStorage.removeItem('kfupm-admin-store-v1');
 location.reload();
 ```
 
-The technician report pages currently use their own local sample state. Technician actions are not synchronized with the administrator mock report store in this version.
+Administrator demo data is saved in localStorage under `kfupm-admin-store-v1`. Reporter demo reports and notifications are saved under `reporterReports` and `reporterNotifications`. Technician report pages still use their own local sample state. These stores are not synchronized: adding Reporter routes to the main app does not connect the three roles to one shared report database. All data is stored in the current browser; there is no connected backend.
 
-## Running the Reporter Workspace
+if the reporter does not allow login, run this in the console:
 
-The Reporter workspace is located in the `reporter/` directory.
+```javascript
+localStorage.removeItem('kfupm-admin-store-v1');
+localStorage.removeItem('kfupm-admin-user');
+localStorage.removeItem('kfupm-admin-token');
+sessionStorage.removeItem('kfupm-admin-user');
+sessionStorage.removeItem('kfupm-admin-token');
+location.reload();
+```
 
-To run it independently:
+## Using the Reporter workspace in the main app
 
-1. Open the Reporter directory:
+The main app imports the Reporter pages from `reporter/pages/` and displays them through the routes in `src/App.jsx`. The root app uses the single router configured in `src/main.jsx`; the reporter routes are wrapped in `ReporterProvider` and `RequireReporter`. Reporter styles are loaded from `reporter/styles/app.css`.
 
-   ```bash
-   cd reporter
+To run all three workspaces:
+
+1. Open the project root—the folder containing the main `package.json`.
+2. Run `npm install` if you have not installed the dependencies.
+3. Run `npm run dev`.
+4. Open the address printed by Vite and choose a role on the login page.
+
+Do not start a second development server from the `reporter/` directory for this setup. The root app does not render `reporter/App.jsx` or use `reporter/main.jsx`; it imports the Reporter pages and layout directly.
    
 ## Environment variables
 
@@ -256,6 +289,7 @@ Swe363-Team9-Phase4-Merged/
 │   │   ├── ReportCard.css
 │   │   ├── Icons.jsx
 │   │   └── ui.jsx
+│   │   └── RequireReporter.jsx
 │   ├── context/
 │   │   ├── AuthContext.jsx
 │   │   └── auth.js
@@ -282,6 +316,32 @@ Swe363-Team9-Phase4-Merged/
 │   ├── App.jsx
 │   ├── main.jsx
 │   └── index.css
+├── reporter/
+│   ├── components/
+│   │   ├── ReporterLayout.jsx
+│   │   └── UI.jsx
+│   ├── context/
+│   │   ├── ReporterContext.jsx
+│   │   ├── ReporterContextValue.js
+│   │   └── useReporter.js
+│   ├── data/
+│   │   └── demoData.js
+│   ├── pages/
+│   │   ├── BuildingSelection.jsx
+│   │   ├── NewReportForm.jsx
+│   │   ├── NewReportHome.jsx
+│   │   ├── RatingPage.jsx
+│   │   ├── RatingSuccess.jsx
+│   │   ├── ReportDetails.jsx
+│   │   ├── ReportHistory.jsx
+│   │   └── SubmitSuccess.jsx
+│   ├── styles/
+│   │   └── app.css
+│   ├── App.jsx
+│   ├── index.html
+│   ├── main.jsx
+│   ├── package.json
+│   └── vite.config.js
 ├── .env.example
 ├── .gitignore
 ├── .oxlintrc.json
@@ -303,6 +363,7 @@ Swe363-Team9-Phase4-Merged/
 - `src/assets/` contains images imported by React components.
 - `src/utils/` contains formatting and notification helpers.
 - `public/` contains static assets served directly by Vite.
+- `reporter/` contains the Reporter layout, context, demo data, pages, and styles. The main app imports these files through `src/App.jsx`; its routes share the main app’s router and login state.
 
 ## Team members and roles
 
@@ -311,7 +372,7 @@ Swe363-Team9-Phase4-Merged/
 | `Alridha Alqattam` | `Back end developer` |
 | `Anas Al-Faifi` | `Front end developer` |
 | `Rakan Almehmadi` | `Front end developer` |
-| `[Abdulrahman Alawfi | `Database designer` |
+| `Abdulrahman Alawfi` | `Database designer` |
 
 
 ## Contribution and AI-use documentation
