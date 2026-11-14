@@ -47,6 +47,8 @@ export const seedUsers = [
   { id: 'U-006', firstName: 'Emma', lastName: 'Wilson', email: 'emma.wilson@kfupm.edu.sa', phone: '+966 550 932277', role: 'Reporter', buildingId: 'bld-4', status: 'Inactive', registeredAt: '2026-09-03T10:40:00', lastSignIn: '2026-09-23T16:00:00' },
   { id: 'U-007', firstName: 'James', lastName: 'Okafor', email: 'james.okafor@kfupm.edu.sa', phone: '+966 553 447190', role: 'Technician', buildingId: null, status: 'Inactive', registeredAt: '2026-09-01T08:30:00', lastSignIn: '2026-09-30T13:45:00' },
   { id: 'U-008', firstName: 'Alex', lastName: 'Carter', email: 'alex.carter@kfupm.edu.sa', phone: '+966 557 000101', role: 'Administrator', buildingId: null, status: 'Active', registeredAt: '2026-08-25T08:00:00', lastSignIn: '2026-10-10T08:00:00' },
+  { id: 'demo-reporter', firstName: 'Abdulrahman', lastName: 'Alawfi', email: 'Abdulrahman.Alawfi@kfupm.edu.sa', phone: '+966 500 000000', role: 'Reporter', buildingId: null, status: 'Active', registeredAt: '2026-11-01T09:00:00', lastSignIn: '2026-11-14T08:00:00',
+},
 ];
 
 export const seedReports = [

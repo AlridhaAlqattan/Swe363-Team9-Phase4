@@ -80,14 +80,30 @@ export function normalizeBuildingNumber(value = '') {
 // POST /api/auth/login  { email, password } → { token, user }
 export async function login(email, password) {
   await wait(300);
-  const user = db.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-  if (!user || !['Administrator', 'Technician'].includes(user.role)) {
-    throw new ApiError('No staff account uses this email.', { email: 'Use your registered staff email.' });
+
+  const user = db.users.find(
+    (u) => u.email.toLowerCase() === email.trim().toLowerCase()
+  );
+
+  if (
+    !user ||
+    !['Administrator', 'Technician', 'Reporter'].includes(user.role)
+  ) {
+    throw new ApiError('No account uses this email.', {
+      email: 'Enter a registered demo account email.',
+    });
   }
-  if (user.status !== 'Active') throw new ApiError('This account is inactive.');
+
+  if (user.status !== 'Active') {
+    throw new ApiError('This account is inactive.');
+  }
+
   if (password !== DEMO_PASSWORD) {
-    throw new ApiError('Incorrect password.', { password: 'Incorrect password. Try again or reset it.' });
+    throw new ApiError('Incorrect password.', {
+      password: 'Incorrect password. Try again.',
+    });
   }
+
   return { token: `demo-token-${user.id}`, user: clone(user) };
 }
 

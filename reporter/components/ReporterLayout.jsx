@@ -18,6 +18,7 @@ import {
 } from "react-icons/fi";
 import { reporter } from "../data/demoData.js";
 import { useReporter } from "../context/useReporter.js";
+import { useAuth } from '../../src/context/auth.js';
 
 function getCrumb(pathname) {
   if (pathname.includes("/saved/")) return "New Report / Saved";
@@ -37,6 +38,7 @@ export default function ReporterLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const { signOut } = useAuth();
   const helpButtonRef = useRef(null);
   const helpModalRef = useRef(null);
   const {
@@ -276,9 +278,13 @@ export default function ReporterLayout() {
                 </div>
               )}
             </div>
-            <Link className="signout-link" to="/reporter/sign-out">
-              <FiLogOut aria-hidden="true" /> Sign out
-            </Link>
+            <Link
+                className="signout-link"
+                to="/login"
+                onClick={signOut}
+              >
+                <FiLogOut aria-hidden="true" /> Sign out
+                </Link>
           </div>
         </header>
         {storageWarning && (

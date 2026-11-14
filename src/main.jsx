@@ -5,6 +5,7 @@ import App from './App.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './index.css';
+import '../reporter/styles/app.css';
 
 // Set VITE_HASH_ROUTER=true when hosting on a static server without
 // history fallback (e.g. GitHub Pages). VITE_MEMORY_ROUTER=true is for
