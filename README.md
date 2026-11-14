@@ -52,16 +52,89 @@ The technician pages retain their original React components and behavior. Their 
 ## Project structure
 
 ```text
-src/
-  api/                  Admin mock API and data operations
-  components/           Shared app shell, guards, icons, UI, and technician cards
-  context/               Shared authentication state
-  data/                  Sample users, buildings, reports, and statistics
-  pages/                 Admin and technician screens
-  utils/                 Formatting and UI helpers
-public/
-  images/                Login photo and sample report evidence
-  src/assets/            Static copies used by the original technician report cards
+Swe363-Team9-Phase4-Merged/
+│
+├── public/
+│   ├── images/
+│   │   ├── login-building.jpg
+│   │   └── reading-room-leak.jpg
+│   │
+│   ├── src/
+│   │   └── assets/
+│   │       ├── brokenAC.jpg
+│   │       └── brokenAC2.jpg
+│   │
+│   └── favicon.svg
+│
+├── src/
+│   │
+│   ├── api/
+│   │   └── index.js
+│   │
+│   ├── assets/
+│   │   ├── KFUPM.jpg
+│   │   ├── GreenBuildingIcon.png
+│   │   ├── building.jpeg
+│   │   ├── brokenAC.jpg
+│   │   └── brokenAC2.jpg
+│   │
+│   ├── components/
+│   │   ├── AdminLayout.jsx
+│   │   ├── Sidebar.jsx
+│   │   ├── RequireAdmin.jsx
+│   │   ├── RequireTechnician.jsx
+│   │   ├── PendingReportsCard.jsx
+│   │   ├── PendingReportsCard.css
+│   │   ├── ReportCard.jsx
+│   │   ├── ReportCard.css
+│   │   ├── Sidebar.css
+│   │   ├── Icons.jsx
+│   │   └── ui.jsx
+│   │
+│   ├── context/
+│   │   ├── AuthContext.jsx
+│   │   └── auth.js
+│   │
+│   ├── data/
+│   │   └── mockData.js
+│   │
+│   ├── pages/
+│   │   ├── Login.jsx
+│   │   │
+│   │   ├── Users.jsx
+│   │   ├── EditUser.jsx
+│   │   │
+│   │   ├── Buildings.jsx
+│   │   ├── BuildingForm.jsx
+│   │   │
+│   │   ├── Reports.jsx
+│   │   ├── ReportDetail.jsx
+│   │   │
+│   │   ├── Statistics.jsx
+│   │   │
+│   │   ├── Technician.jsx
+│   │   ├── PendingReports.jsx
+│   │   ├── PendingReports.css
+│   │   ├── AssignedReports.jsx
+│   │   ├── AssignedReports.css
+│   │   └── Technician.css
+│   │
+│   ├── utils/
+│   │   ├── format.js
+│   │   └── useFlash.js
+│   │
+│   ├── App.jsx
+│   ├── main.jsx
+│   └── index.css
+│
+├── .env.example
+├── .gitignore
+├── .oxlintrc.json
+├── index.html
+├── package.json
+├── package-lock.json
+├── vite.config.js
+├── README.md
+└── AI_USAGE.md
 ```
 
-The admin data is stored in browser localStorage. To restore the original admin sample data, clear site data or run `localStorage.removeItem('kfupm-admin-store-v1')` in the browser console.
