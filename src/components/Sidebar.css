@@ -1,0 +1,38 @@
+#SidebarHeaderBox {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  margin: 0 1rem;
+  padding: 12px;
+  width: auto;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.btn.Elements {
+  display: flex;
+  align-items: center;
+  color: var(--text-2);
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  font-weight: 600;
+  opacity: 1;
+}
+
+.btn.Elements:hover,
+.btn.Elements:focus {
+  color: var(--brand);
+  background: var(--brand-50);
+}
+
+#ShowSideBar {
+  color: var(--brand);
+  background: var(--brand-50);
+  border: 0;
+}
+
+#ShowSideBar:hover {
+  background: var(--brand-100);
+}

@@ -1,0 +1,166 @@
+#ReportCardContainer {
+  display: flex;
+  width: min(100%, 860px);
+  min-width: 0;
+  margin: 0 auto;
+}
+
+#ReportCardContainer .card {
+  width: 100% !important;
+  overflow: hidden;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius) !important;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+#ReportCardContainer .card-header {
+  padding: 18px 22px;
+  color: var(--text);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+#ReportCardContainer .card-body {
+  padding: 20px 22px;
+}
+
+#ReportCardContainer .table {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.32fr) minmax(0, 1fr);
+  gap: 12px 20px;
+  width: 100%;
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+#ReportCardContainer .table > div:first-child {
+  grid-column: 1 / -1;
+}
+
+#ReportCardContainer .table > div:not(:first-child) {
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+#ReportCardContainer .table > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+#ReportCardContainer .table img {
+  display: block;
+  width: min(100%, 480px);
+  max-height: 230px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+#ReportCardContainer .badge {
+  padding: 5px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#ReportCardContainer .badge.bg-danger {
+  color: #a32c27;
+  background: #fbeceb !important;
+}
+
+#ReportCardContainer .badge.bg-warning {
+  color: #8b5112;
+  background: #fdf0df !important;
+}
+
+#ReportCardContainer .badge.bg-success {
+  color: #246b3b;
+  background: #eaf5ee !important;
+}
+
+#ReportCardContainer .card-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 22px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+#ReportCardContainer .btn {
+  min-width: 112px;
+  height: 40px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#ReportCardContainer .btn-success {
+  color: #fff;
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+#ReportCardContainer .btn-success:hover {
+  background: var(--brand-hover);
+  border-color: var(--brand-hover);
+}
+
+#ReportCardContainer .btn-danger {
+  color: var(--text-2);
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+
+#ReportCardContainer .btn-danger:hover {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+}
+
+.choiceMade {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  padding: 28px;
+  color: var(--success);
+  background: var(--success-bg);
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  #ReportCardContainer .card-body {
+    padding: 16px;
+  }
+
+  #ReportCardContainer .table {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+
+  #ReportCardContainer .table > div:not(:first-child) {
+    margin-top: 7px;
+  }
+
+  #ReportCardContainer .card-footer {
+    justify-content: stretch;
+    flex-wrap: wrap;
+    padding: 14px 16px;
+  }
+
+  #ReportCardContainer .btn {
+    flex: 1;
+  }
+}

@@ -1,0 +1,164 @@
+#pendingReportsContainer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+}
+
+#pendingReportsContainer::before {
+  content: "View pending reports and choose reports to accept.";
+  display: block;
+  flex: 0 0 100%;
+  color: var(--text-2);
+  font-size: 13.5px;
+  margin-top: -10px;
+}
+
+#pendingReportsContainer > .card {
+  width: 100% !important;
+  overflow: hidden;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius) !important;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+#pendingReportsContainer > .card > div[style*="display: flex"] {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+  padding: 18px 20px !important;
+  border-bottom: 1px solid var(--border);
+  gap: 10px !important;
+}
+
+#pendingReportsContainer .form-control,
+#pendingReportsContainer .form-select {
+  min-height: 40px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background-color: var(--surface);
+  color: var(--text);
+  box-shadow: none;
+  font-size: 13px;
+}
+
+#pendingReportsContainer .form-control {
+  flex: 1 1 240px;
+  min-width: 180px;
+}
+
+#pendingReportsContainer .form-select {
+  flex: 0 1 160px;
+  min-width: 130px;
+}
+
+#pendingReportsContainer .form-control:focus,
+#pendingReportsContainer .form-select:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-50);
+}
+
+#pendingReportsContainer .table {
+  width: 100%;
+  margin: 0;
+  color: var(--text);
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+#pendingReportsContainer .table thead th {
+  padding: 12px 16px;
+  color: var(--text-2);
+  background: #f8fafb;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+  white-space: nowrap;
+}
+
+#pendingReportsContainer .table tbody td {
+  padding: 14px 16px;
+  vertical-align: middle;
+  border-color: var(--border);
+}
+
+#pendingReportsContainer .table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+#pendingReportsContainer .table tbody tr:hover {
+  background: #fafcfc;
+}
+
+#pendingReportsContainer .table td p {
+  margin: 3px 0 0;
+  color: var(--text);
+  font-weight: 600;
+}
+
+#pendingReportsContainer .badge {
+  padding: 5px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#pendingReportsContainer .badge.bg-danger {
+  color: #a32c27;
+  background: #fbeceb !important;
+}
+
+#pendingReportsContainer .badge.bg-warning {
+  color: #8b5112;
+  background: #fdf0df !important;
+}
+
+#pendingReportsContainer .badge.bg-success {
+  color: #246b3b;
+  background: #eaf5ee !important;
+}
+
+#pendingReportsContainer .badge.bg-secondary,
+#pendingReportsContainer .badge.bg-info {
+  color: var(--brand);
+  background: var(--brand-50) !important;
+}
+
+#pendingReportsContainer .btn-link {
+  color: var(--brand) !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+#pendingReportsContainer .btn-link:hover {
+  color: var(--brand-hover) !important;
+  text-decoration: underline;
+}
+
+#pendingReportsContainer > .card > div[style*="font-weight"] {
+  padding: 12px 18px !important;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 400 !important;
+}
+
+@media (max-width: 860px) {
+  #pendingReportsContainer > .card {
+    overflow-x: auto;
+  }
+
+  #pendingReportsContainer .table {
+    min-width: 680px;
+  }
+
+  #pendingReportsContainer > .card > div[style*="display: flex"] {
+    padding: 14px !important;
+  }
+}

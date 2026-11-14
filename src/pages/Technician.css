@@ -1,0 +1,68 @@
+#TechContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+}
+
+#TechHeader,
+#ShowSideBar {
+  display: none !important;
+}
+
+#TechContainer > p:not(#TechHeader) {
+  color: var(--text-2);
+  font-size: 18px !important;
+  font-weight: 500 !important;
+  line-height: 1.5;
+  text-align: left !important;
+  margin: 0;
+}
+
+#TechContainer:has(> p:not(#TechHeader))::before {
+  content: "Technician workspace";
+  color: var(--text);
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+#TechContainer:has(#pendingReportsContainer)::before {
+  content: "Pending Reports";
+  color: var(--text);
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+#TechContainer:has(#assignedReportsContainer)::before {
+  content: "Assigned Reports";
+  color: var(--text);
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+#TechContainer .offcanvas {
+  color: var(--text);
+}
+
+@media (max-width: 860px) {
+  #TechContainer {
+    gap: 16px;
+  }
+
+  #TechContainer:has(#pendingReportsContainer)::before,
+  #TechContainer:has(#assignedReportsContainer)::before,
+  #TechContainer:has(> p:not(#TechHeader))::before {
+    font-size: 25px;
+  }
+}
+
+#TechContainer:has(#pendingReportsContainer #ReportCardContainer)::before {
+  content: "Report details";
+}
