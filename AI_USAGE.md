@@ -7,9 +7,8 @@
 | Claude (Anthropic) | Generated the admin front-end from the team's Figma design (Building_Reports.pdf): page components, shared UI, styles, mock data and the API layer. Also fixed oxlint warnings. | `src/**`, `public/images/`, `README.md` |
 | Claude Code (Anthropic, VS Code extension) | Answered workflow questions: what VS Code editor groups are, the steps to commit and push the `AdminBranch` branch, and the difference between `git add .` and `git add -A`. Advice only; no code was written. | None |
 | ChatGPT (OpenAI) | Merged the existing technician workspace into the admin app, added role-specific routing and access checks for technicians, and updated technician CSS to follow the attached PDF design. The existing technician page and card JSX files were kept unchanged. | `src/App.jsx`, `src/components/AdminLayout.jsx`, `src/components/RequireTechnician.jsx`, `src/api/index.js`, `src/pages/Login.jsx`, technician CSS files, `src/main.jsx`, `package.json`, `package-lock.json`, `README.md` |
+|ChatGPT (gpt-5-6)| Had many conversations with AI to take suggestions and edit code or fix error | App.jsx, App.css, Login.jsx, Login.css, PendingReports.jsx, PendingReport.css, Technician.jsx, Technician.css, AssignedReports.jsx, AssignedReports.css, PendingReportsCard.jsx,PendingReportsCard.css, ReportCard.jsx, ReportCard.css, Sidebar.jsx, Sidebar.css. |
 
-## What the team reviewed or changed
-- _TODO: list what you reviewed, tested or changed yourselves._
 
 ## Prompts
 - "Gimme front-end code of this website admin only" (with the Figma export PDF attached)
