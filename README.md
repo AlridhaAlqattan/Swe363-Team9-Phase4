@@ -26,6 +26,26 @@ This project version is a front-end demonstration. The administrator screens use
 - Open report cards and review report information.
 - View assigned reports and use the existing technician report actions.
 
+### Reporter workspace (standalone)
+
+The Reporter workspace allows KFUPM users to create and track
+building maintenance reports.
+
+Features:
+- Search, filter, and select campus buildings.
+- Create maintenance reports with required field validation.
+- Upload, preview, and remove optional photos.
+- Submit reports and receive confirmation.
+- View report history and detailed report information.
+- Search, sort, and filter reports.
+- Rate resolved maintenance reports.
+- Prevent duplicate ratings.
+- View notifications and mark them as read.
+- Preserve reports and ratings using browser localStorage.
+- Responsive interface for desktop and mobile devices.
+
+The Reporter workspace is currently a standalone React application.
+
 ### Authentication and navigation
 
 - Administrator and technician accounts use separate login routes.
@@ -144,6 +164,17 @@ location.reload();
 
 The technician report pages currently use their own local sample state. Technician actions are not synchronized with the administrator mock report store in this version.
 
+## Running the Reporter Workspace
+
+The Reporter workspace is located in the `reporter/` directory.
+
+To run it independently:
+
+1. Open the Reporter directory:
+
+   ```bash
+   cd reporter
+   
 ## Environment variables
 
 The repository includes `.env.example` as a template. Copy it to `.env.local` for local overrides. Do not commit `.env.local` or any file containing private values.
