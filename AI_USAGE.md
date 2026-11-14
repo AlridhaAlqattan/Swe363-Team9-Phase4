@@ -1,18 +1,27 @@
-# AI usage
+# AI Usage — Rakan (Reporter Module)
 
-<!-- Draft. Check it against the course's AI policy and fill in your own details before submitting. -->
+## Phase 4 – Front-End
 
-| Tool | Used for | Files |
+### AI tools and affected files
+
+| Tool | Used for | Files affected |
 |---|---|---|
-| Claude (Anthropic) | Generated the admin front-end from the team's Figma design (Building_Reports.pdf): page components, shared UI, styles, mock data and the API layer. Also fixed oxlint warnings. | `src/**`, `public/images/`, `README.md` |
-| Claude Code (Anthropic, VS Code extension) | Answered workflow questions: what VS Code editor groups are, the steps to commit and push the `AdminBranch` branch, and the difference between `git add .` and `git add -A`. Advice only; no code was written. | None |
-| ChatGPT (OpenAI) | Merged the existing technician workspace into the admin app, added role-specific routing and access checks for technicians, and updated technician CSS to follow the attached PDF design. The existing technician page and card JSX files were kept unchanged. | `src/App.jsx`, `src/components/AdminLayout.jsx`, `src/components/RequireTechnician.jsx`, `src/api/index.js`, `src/pages/Login.jsx`, technician CSS files, `src/main.jsx`, `package.json`, `package-lock.json`, `README.md` |
-|ChatGPT (gpt-5-6)| Had many conversations with AI to take suggestions and edit code or fix error | App.jsx, App.css, Login.jsx, Login.css, PendingReports.jsx, PendingReport.css, Technician.jsx, Technician.css, AssignedReports.jsx, AssignedReports.css, PendingReportsCard.jsx,PendingReportsCard.css, ReportCard.jsx, ReportCard.css, Sidebar.jsx, Sidebar.css. |
+| ChatGPT (OpenAI) | I wrote the initial code for the Reporter module before using AI. I then used ChatGPT to compare it against the Phase 4 requirements and help me extend and debug the interactive prototype. Assistance included building selection (search, filtering, sorting, and pagination), report forms and validation, report submission and history, report details, ratings, notifications, state and localStorage, styling and responsiveness, plus Git and integration guidance. | `reporter/index.html`, `reporter/App.jsx`, `reporter/components/ReporterLayout.jsx`, `reporter/components/UI.jsx`, `reporter/context/ReporterContext.jsx`, `reporter/context/ReporterContextValue.js`, `reporter/context/useReporter.js`, `reporter/pages/*.jsx`, `reporter/styles/app.css`, and related project documentation where applicable. |
 
+### Example prompts from my conversation
 
-## Prompts
-- "Gimme front-end code of this website admin only" (with the Figma export PDF attached)
-- "What is Group 1, 2, 3 in the Explorer"
-- "So now I just push"
-- "What is the difference between add . and add -A"
-- "How to mention this conv in the ai dec outside file"
+- "This is my current code, and I want you to help me reach the prototype level."
+- "make a todo list and let's start working"
+- "give me the code and tell my where should I put it ?"
+- "This part is not the same as the prototype"
+- "give the new css file so I can copy it"
+- "What about the readme and AI usage files?"
+- "Merge these codes together such that they work together, try not to change anything in the codes unless necessary for the merge"
+
+### Evidence
+
+- Full, unedited ChatGPT conversation: `[C09]_[Rakan]_[ChatGPT]_[Reporter Frontend Development].pdf` (confirm C09 is unused and matches the team's evidence log).
+- Original pre-AI implementation: `initialCode.zip`.
+- Final AI-assisted version: `finalCodeWithAI.zip`.
+
+This file documents **Rakan's contribution only**. It is not a substitute for the team's required root-level `AI_USAGE.md`, which must include every team member's AI usage.
