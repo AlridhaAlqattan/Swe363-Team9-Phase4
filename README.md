@@ -482,3 +482,31 @@ Swe363-Team9-Phase4-Merged/
 ## Contribution and AI-use documentation
 
 `AI_USAGE.md` records the AI tools and assistance used during development. Review and update it to reflect the team's actual use of AI, the work reviewed by team members, and the course's academic-integrity requirements before submission.
+
+## Phase 5 — Reporter API verification
+
+The Reporter workspace uses the shared JWT session and MongoDB API. Reports are scoped to the authenticated reporter. The UI refreshes every 30 seconds, retries failed loads, and preserves the latest successful submission or rating when a stale poll finishes. The server accepts integer ratings from 0 to 10 only, once per resolved report.
+
+Example request (replace placeholders locally; never commit tokens):
+
+```http
+POST /api/reports
+Authorization: Bearer [REDACTED]
+Content-Type: application/json
+
+{"title":"Broken classroom light","category":"Electrical","priority":"Low","buildingId":"bld-1","description":"Light flickers."}
+```
+
+Example successful response (201; abbreviated):
+
+```json
+{"id":"R-1043","title":"Broken classroom light","status":"New","buildingId":"bld-1","rating":null}
+```
+
+Rating request: `POST /api/reports/R-1043/rate` with `{"score":8,"comment":"Fixed quickly"}` after resolution. The API returns 200 with the updated report, 400 for invalid input, 404 for a report owned by another reporter, and 409 for an unresolved or already-rated report. `GET /api/reports/:id` includes the stored photo; `GET /api/notifications` returns only the signed-in user's notifications.
+
+### Reporter tests
+
+From the repository root, run `node --test tests/reporter.unit.test.mjs` (no dependencies required). For the live API suite, install server dependencies and start a **local** MongoDB instance on port 27017, then run `node server/tests/reporter.integration.mjs`. This suite uses a randomly named local test database and removes only that database on exit. It exercises login, building retrieval, report validation, creation, photos, ownership, notification permissions, resolution, and duplicate-rating prevention. It does not use the team's Atlas database or `.env`. The unit suite passed; live API and browser checks still need to be run in a dependency-enabled environment.
+
+**Do not run `npm run seed` against the shared Atlas database**: it replaces the team's data. Use a separate local/test database if seeding is necessary.
