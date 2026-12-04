@@ -43,9 +43,10 @@ export default function BuildingSelection() {
     );
 
   // 4. Pagination
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(filteredBuildings.length / PAGE_SIZE)));
   const visibleBuildings = filteredBuildings.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE,
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
   );
 
   // 5. Handle search changes
@@ -172,7 +173,7 @@ export default function BuildingSelection() {
 
         {/* Pagination */}
         <Pagination
-          current={page}
+          current={currentPage}
           total={filteredBuildings.length}
           pageSize={PAGE_SIZE}
           onChange={setPage}

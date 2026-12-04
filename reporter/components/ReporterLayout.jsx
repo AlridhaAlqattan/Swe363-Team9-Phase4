@@ -46,6 +46,7 @@ export default function ReporterLayout() {
     markNotificationsRead,
     markNotificationRead,
     storageWarning,
+    refresh,
   } = useReporter();
   const location = useLocation();
   const navigate = useNavigate();
@@ -262,9 +263,9 @@ export default function ReporterLayout() {
 
                           setNotificationOpen(false);
 
-                          navigate(
-                            `/reporter/history/${encodeURIComponent(note.reportId)}`,
-                          );
+                          if (note.reportId) {
+                            navigate(`/reporter/history/${encodeURIComponent(note.reportId)}`);
+                          }
                         }}
                       >
                         <span>{note.message}</span>
@@ -289,7 +290,8 @@ export default function ReporterLayout() {
         </header>
         {storageWarning && (
           <div className="warning-banner" role="alert">
-            {storageWarning}
+            {storageWarning} {" "}
+            <button type="button" className="btn btn-secondary btn-small" onClick={refresh}>Retry</button>
           </div>
         )}
         <main
@@ -346,7 +348,7 @@ export default function ReporterLayout() {
 
             <p className="muted">
               For emergencies, contact campus emergency services directly. This
-              is a front-end prototype, not an emergency reporting channel.
+              is a maintenance reporting system, not an emergency reporting channel.
             </p>
 
             {/* Confirmation Button */}
