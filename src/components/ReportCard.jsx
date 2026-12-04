@@ -1,21 +1,24 @@
 import './ReportCard.css';
 import { Table, Form, Badge, Button, Card } from 'react-bootstrap';
 import { useState, useEffect } from 'react';
+import {useAuth} from '../context/auth.js';
 
 function ReportCard(props) {
     const [choice,setChoice] = useState("");
     const [available, setAvailable] = useState(true);
     const [availableMessage, setAvailableMessage] = useState("");
 
+    const {user} = useAuth();
+    const techId = user?.id;
+
     useEffect(() => {
         if (props.status === "Assigned"){
             setAvailable(false);
             setAvailableMessage("Report is already assigned to a technician");
         }
-
-        else if (props.status === "Resolved") {
+        else if (props.status === "In progress"){
             setAvailable(false);
-            setAvailableMessage("Report has already been resolved");
+            setAvailableMessage("Report is already in progress");
         }
 
         else {
@@ -25,21 +28,35 @@ function ReportCard(props) {
 
     }, [props.status])
 
+
+
     const priorityBadge = priority => {
         if (priority == "High") { return <Badge bg="danger" >High</Badge> }
         else if (priority == "Medium") { return <Badge bg="warning">Medium</Badge> }
         else if (priority == "Low") { return <Badge bg="success" >Low</Badge> }
     }
 
-    const handleChoice= event => {
+    const handleChoice= async event => {
         setChoice(event.target.value);
-    }
+
+        
+                try{
+                    const response = await fetch(`http://localhost:5000/Technician/${techId}/Report/${props._id}/${event.target.value}`, {
+                        method: "PUT"
+                    })
+                    if (!response.ok) {
+                        throw new Error("Failed to send choice")
+
+                    }
+                } catch (error) {throw new Error("Failed to send choice")}
+            }
+    
 
     return (
         <div id="ReportCardContainer">
             <Card style= {{width: "100%",borderRadius:"15px"}}>
                {(!choice) ? (<>
-                <Card.Header>{props.id} - {props.title}</Card.Header>
+                <Card.Header>{props._id} - {props.title}</Card.Header>
                 <Card.Body>
                     <Table>
                         <div>{priorityBadge(props.priority)}</div>

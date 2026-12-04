@@ -1,36 +1,28 @@
 import ReportCard from "../components/ReportCard";
 import Sidebar from "../components/Sidebar";
 import "./Technician.css";
-import { useState } from 'react';
+import { useEffect,useState } from 'react';
 import "./AssignedReports.css";
 
 
 
 function AssignedReports() {
-        const [reports,setReports] = useState([
-            {
-                title: "Report 1, High Priority",
-                name: "Report 1",
-                priority: "High",
-                reporter: "John Doe",
-                email: "john.doe@example.com",
-                location: "123 Main St, Anytown, USA",
-                evidence: "/src/assets/brokenAC.jpg",
-                description: "This is a description of the report.",
-                activity: "Activity 1"
-            },
-            {
-                title: "Report 2, Medium Priority",
-                name: "Report 2",
-                priority: "Medium",
-                reporter: "Jane Smith",
-                email: "jane.smith@example.com",
-                location: "456 Oak Ave, Somewhere, USA",
-                evidence: "/src/assets/brokenAC2.jpg",
-                description: "This is a description of the second report.",
-                activity: "Activity 2"
+        const [reports,setReports] = useState([]);
+
+        useEffect(() => {
+            async function fetchReports() {
+                try{
+                    const response = await fetch(`http://localhost:5000/Technician/AssignedReports/${techId}`)
+                    if (!response.ok) {
+                        throw new Error("Failed to fetch reports")
+                    }
+                    const data = await response.json();
+                    setReports(data);                
+                }
+                catch (error) {throw new Error("Failed to fetch reports")}
             }
-        ]);
+            fetchReports();
+        },[])
 
     return (
         <div id="TechContainer" >
