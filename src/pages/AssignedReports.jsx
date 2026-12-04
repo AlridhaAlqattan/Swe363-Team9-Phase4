@@ -3,11 +3,14 @@ import Sidebar from "../components/Sidebar";
 import "./Technician.css";
 import { useEffect,useState } from 'react';
 import "./AssignedReports.css";
-
+import {useAuth} from '../context/auth.js';
 
 
 function AssignedReports() {
         const [reports,setReports] = useState([]);
+
+        const {user} = useAuth();
+        const techId = user?.id;
 
         useEffect(() => {
             async function fetchReports() {
@@ -22,7 +25,7 @@ function AssignedReports() {
                 catch (error) {throw new Error("Failed to fetch reports")}
             }
             fetchReports();
-        },[])
+        },[techId])
 
     return (
         <div id="TechContainer" >
@@ -37,7 +40,11 @@ function AssignedReports() {
                 <div id="assignedReportsContainer"                >
                 {reports.map((report) => (
                     <ReportCard 
+                    _id={report._id}
+                    status={report.status}
                     title={report.title}
+                    category={report.category}
+                    reporterId={report.reporterId}
                     name={report.name}
                     priority={report.priority}
                     reporter={report.reporter}
@@ -45,6 +52,10 @@ function AssignedReports() {
                     location={report.location}
                     evidence={report.evidence}
                     description={report.description}
+                    technicianId={report.technicianId}
+                    photo={report.photo}
+                    photoName={report.photoName}
+                    original={report.original}
                     activity={report.activity} />
                 ))}
                 </div>
