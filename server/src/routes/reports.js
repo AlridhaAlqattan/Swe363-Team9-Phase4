@@ -5,6 +5,7 @@ import { Building } from '../models/Building.js';
 import { notify } from '../models/Notification.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { HttpError, checkDocument } from '../utils/httpError.js';
+import { validateReportInput, validateRatingInput } from '../utils/reporterValidation.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -112,7 +113,7 @@ router.get('/:id', async (req, res) => {
 //   { title, description, category, priority, buildingId, location?, photo? (data URL), photoName? }
 router.post('/', requireRole('Reporter', 'Administrator'), async (req, res) => {
   const b = req.body || {};
-  const fieldErrors = {};
+  const fieldErrors = validateReportInput(b);
 
   if (b.photo != null && b.photo !== '') {
     if (typeof b.photo !== 'string' || !PHOTO_PATTERN.test(b.photo)) {
@@ -121,9 +122,11 @@ router.post('/', requireRole('Reporter', 'Administrator'), async (req, res) => {
       fieldErrors.photo = 'Photo must be 1.5 MB or smaller.';
     }
   }
-  if (b.buildingId && !(await Building.exists({ _id: b.buildingId }))) {
+  if (!fieldErrors.buildingId && !(await Building.exists({ _id: b.buildingId }))) {
     fieldErrors.buildingId = 'This building no longer exists. Choose another building.';
   }
+
+  if (Object.keys(fieldErrors).length) throw new HttpError(400, fieldsMessage(fieldErrors), fieldErrors);
 
   const report = new Report({
     _id: await nextReportId(),
@@ -266,20 +269,26 @@ router.post('/:id/rate', requireRole('Reporter'), async (req, res) => {
   if (report.status !== 'Resolved') throw new HttpError(409, 'Only resolved reports can be rated.');
   if (report.rating) throw new HttpError(409, 'This report has already been rated.');
 
-  const score = Number(req.body?.score);
-  const comment = typeof req.body?.comment === 'string' ? req.body.comment.trim() : '';
-  const fieldErrors = {};
-  if (req.body?.score === '' || req.body?.score == null || !Number.isInteger(score) || score < 0 || score > 10) {
-    fieldErrors.score = 'Please select a rating between 0 and 10.';
-  }
-  if (comment.length > 500) fieldErrors.comment = 'Comment must be 500 characters or fewer.';
+  const fieldErrors = validateRatingInput(req.body);
   if (Object.keys(fieldErrors).length) throw new HttpError(400, fieldsMessage(fieldErrors), fieldErrors);
+  const score = req.body.score;
+  const comment = (req.body.comment ?? '').trim();
 
-  report.rating = { score, comment, date: new Date() };
-  report.activity.push({ text: `Rated ${score}/10 by ${req.user.firstName} ${req.user.lastName}` });
-  await report.save();
-  await notify([report.technicianId], report.id, `${report.id} was rated ${score}/10 by the reporter.`);
-  res.json(await serialize(report));
+  // Atomic condition prevents two simultaneous requests from rating twice.
+  const updated = await Report.findOneAndUpdate(
+    { _id: report.id, reporterId: req.user.id, status: 'Resolved', rating: null },
+    { $set: { rating: { score, comment, date: new Date() } },
+      $push: { activity: { text: `Rated ${score}/10 by ${req.user.firstName} ${req.user.lastName}`, at: new Date() } } },
+    { returnDocument: 'after', runValidators: true }
+  );
+  if (!updated) throw new HttpError(409, 'The report is no longer available for rating. Refresh and try again.');
+  // A notification failure must not report a failed rating after it was saved.
+  try {
+    await notify([updated.technicianId], updated.id, `${updated.id} was rated ${score}/10 by the reporter.`);
+  } catch (error) {
+    console.error('Could not deliver rating notification:', error.name);
+  }
+  res.json(await serialize(updated));
 });
 
 // DELETE /api/reports/:id   (admin)
