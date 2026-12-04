@@ -4,7 +4,7 @@ import * as api from '../api/index.js';
 import { BUILDING_CATEGORIES } from '../data/mockData.js';
 import { useAuth } from '../context/auth.js';
 import { BuildingIcon, CheckIcon } from '../components/Icons.jsx';
-import { Alert, InfoRow, Loading, Note, PageHeader, Panel, SelectField, TextField } from '../components/ui.jsx';
+import { Alert, InfoRow, LoadError, Loading, Note, PageHeader, Panel, SelectField, TextField } from '../components/ui.jsx';
 import { formatShortDateTime, fullName, plural } from '../utils/format.js';
 
 const EMPTY = { name: '', number: '', category: '' };
@@ -36,12 +36,17 @@ export default function BuildingForm({ mode }) {
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [saved, setSaved] = useState(null); // { message, at }
   const [loading, setLoading] = useState(isEdit);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
-    api.getUsers().then(setUsers);
+    // Buildings are loaded so duplicate names/numbers show while typing.
+    Promise.all([api.getUsers(), api.getBuildings()])
+      .then(([u]) => setUsers(u))
+      .catch((err) => setLoadError(err.message));
     if (!isEdit) return;
     api
       .getBuilding(id)
@@ -49,10 +54,11 @@ export default function BuildingForm({ mode }) {
         setBuilding(b);
         setValues({ name: b.name, number: b.number, category: b.category });
       })
-      .catch(() => setNotFound(true))
+      .catch((err) => (err.status === 404 || err.message.endsWith('not found') ? setNotFound(true) : setLoadError(err.message)))
       .finally(() => setLoading(false));
   }, [id, isEdit]);
 
+  if (loadError) return <LoadError message={loadError} back={{ to: '/buildings', label: 'Back to Building management' }} />;
   if (notFound) {
     return (
       <>
@@ -85,6 +91,7 @@ export default function BuildingForm({ mode }) {
       return;
     }
     setSaving(true);
+    setSaveError('');
     try {
       if (isEdit) {
         const before = building;
@@ -113,8 +120,11 @@ export default function BuildingForm({ mode }) {
           },
         });
       }
-    } catch {
-      setErrors(validate(values, ignoreId));
+    } catch (err) {
+      // A duplicate found by the server shows up in the re-run validation.
+      const v = validate(values, ignoreId);
+      setErrors(v);
+      if (!Object.keys(v).length) setSaveError(err.message);
     } finally {
       setSaving(false);
     }
@@ -151,6 +161,7 @@ export default function BuildingForm({ mode }) {
         meta={<span className="pill pill--brand">{isEdit ? `Building · ${building.number}` : 'New building'}</span>}
       />
 
+      {saveError && <Alert tone="error" title="Changes not saved">{saveError}</Alert>}
       {errorKeys.length > 0 && <Alert tone="error" title={bannerTitle}>{bannerText}</Alert>}
       {saved && !errorKeys.length && (
         <Alert tone="success" title="Building details saved">

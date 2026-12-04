@@ -8,23 +8,23 @@ KFUPM Building Maintenance is a React front-end for managing building maintenanc
 
 Administrators can manage registered accounts and buildings, review maintenance reports, assign technicians, update report information, and view system statistics. Technicians can view pending reports and review reports assigned to them. Reporter can send new reports and view his old reports.
 
-This project version is a front-end demonstration. The administrator screens use sample data stored in the browser, while the technician report pages retain their own local sample state. There is no connected production backend. Reporter-facing screens are ready to use with simple mock data.
+Users, buildings, maintenance reports and notifications are stored in **MongoDB** through an Express API in `server/`. Every role signs in against that database, and all three roles work on the same reports: a reporter submits one, an administrator assigns it, a technician resolves it, and the reporter rates it. Only the Statistics page still shows sample numbers.
 
 ## Main functionality
 
 ### Administrator workspace
 
-- Manage registered user accounts and edit user information.
+- Add, edit and remove user accounts (stored in MongoDB). New users get a temporary password set by the administrator.
 - View, add, edit, and remove buildings, subject to linked-report restrictions.
 - Review maintenance reports, change report details and priorities, assign technicians, and resolve reports.
-- View sample system statistics and technician workload.
+- View sample system statistics and technician workload (the statistics are not calculated from the database yet).
 
 ### Technician workspace
 
 - Sign in through the technician login page.
-- View and filter pending reports.
-- Open report cards and review report information.
-- View assigned reports and use the existing technician report actions.
+- View and filter reports (by default, new reports waiting for a technician).
+- Open a report and **Accept** it (it becomes assigned to you) or **Reject** it.
+- View the reports assigned to you, then **Start work** and **Mark as resolved**. The reporter is notified at each step.
 
 ### Reporter workspace (outside)
 
@@ -40,7 +40,8 @@ Features:
 - View report details and rate resolved reports.
 - Prevent duplicate ratings.
 - View notifications and mark them as read.
-- Save demo reports and ratings in browser localStorage.
+- Reports, ratings and notifications are saved in the database, and the list refreshes every 30 seconds.
+- Buildings come from the building register that administrators manage.
 - Use a responsive interface on desktop and mobile devices.
 
 The reporter workspace has its own layout. It does not use the Administrator and Technician layout.
@@ -60,6 +61,7 @@ Install the following before running the project:
 
 - **Node.js:** `20.19.0` or newer in the `20.x` line, or `22.12.0` or newer in the `22.x` line.
 - **npm:** installed with Node.js.
+- **MongoDB:** either [MongoDB Community Server](https://www.mongodb.com/try/download/community) running on your computer, or a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster.
 - A modern web browser.
 
 The Node.js versions above match the engine requirements declared by the Vite and React Vite plugin versions in this repository's lockfile.
@@ -100,13 +102,35 @@ The Node.js versions above match the engine requirements declared by the Vite an
 
    The demo can run without an environment file. See [Environment variables](#environment-variables) for details.
 
-5. Start the development server:
+5. Set up the API server (first time only):
+
+   ```bash
+   npm run server:install
+   ```
+
+   Copy `server/.env.example` to `server/.env` (`Copy-Item server/.env.example server/.env` on Windows, `cp server/.env.example server/.env` on macOS/Linux). Then set `MONGODB_URI` to your database and `JWT_SECRET` to a long random string.
+
+6. Fill the database with the demo users and buildings. This **replaces** all users and buildings already in the database:
+
+   ```bash
+   npm run seed
+   ```
+
+7. Start the API server. Leave it running in its own terminal:
+
+   ```bash
+   npm run server
+   ```
+
+   It should print `[db] Connected …` and `[api] Listening on http://localhost:5000`.
+
+8. In a second terminal, start the front end:
 
    ```bash
    npm run dev
    ```
 
-6. Open the local address printed by Vite. The default development address is `http://localhost:5173`.
+9. Open the local address printed by Vite. The default development address is `http://localhost:5173`. Vite forwards every `/api` request to the server on port 5000.
 
 ## Usage
 
@@ -119,6 +143,8 @@ Mock authentication uses the demonstration password for active demo accounts.
 | Administrator | `alex.carter@kfupm.edu.sa` | `admin123` |
 | Technician | `liam.chen@kfupm.edu.sa` | `admin123` |
 | Reporter | `Abdulrahman.Alawfi@kfupm.edu.sa`| `admin123` |
+
+All demo accounts come from `npm run seed` and use the password `admin123`. Other seeded accounts, such as `maya.patel@kfupm.edu.sa` (Reporter) and `sofia.reyes@kfupm.edu.sa` (Technician), work the same way. Emails are not case-sensitive.
 
 These are demonstration credentials only. They must not be used as real production credentials.
 
@@ -135,15 +161,22 @@ These are demonstration credentials only. They must not be used as real producti
 
 1. Open `http://localhost:5173/technician/login`.
 2. Sign in using the technician demo account.
-3. Open **Pending Reports** to review reports awaiting assignment.
-4. Open **Assigned Reports** to view reports assigned to the technician.
+3. Open **Pending Reports** to see new reports waiting for a technician. Open one and choose **Accept**.
+4. Open **Assigned Reports** to see your reports. Choose **Start work**, then **Mark as resolved** when the repair is done.
 
 ### Reporter workflow
 
 1. Open `http://localhost:5173/login`.
-2. Sign in using the rporter demo account.
-3. Open **Start new report** to make a new report
-4. Open **View History** to view old reports done by the signed reporter
+2. Sign in using the reporter demo account.
+3. Open **Start new report**, choose a building and submit a report (a photo is optional).
+4. Open **View History** to follow your reports. Use the bell for updates, and rate a report once it is resolved.
+
+### Full report workflow (all three roles)
+
+1. **Reporter** submits a report → it appears as **New** for administrators and technicians.
+2. **Administrator** opens it in **Reports management**, sets the priority and assigns a technician (or a technician accepts it from **Pending Reports**).
+3. **Technician** opens **Assigned Reports** → **Start work** → **Mark as resolved**.
+4. **Reporter** gets a notification, opens the report and rates the repair (0–10).
 
 ### Available routes
 
@@ -152,6 +185,7 @@ These are demonstration credentials only. They must not be used as real producti
 | `/login` | Administrator login | Public login |
 | `/technician/login` | Technician login | Public login |
 | `/users` | User Management | Administrator |
+| `/users/new` | Add User | Administrator |
 | `/users/:id/edit` | Edit User | Administrator |
 | `/buildings` | Building Management | Administrator |
 | `/buildings/new` | Add Building | Administrator |
@@ -175,19 +209,13 @@ These are demonstration credentials only. They must not be used as real producti
 
 ### Data persistence and reset
 
-Administrator mock data is saved in the browser's `localStorage` under the key `kfupm-admin-store-v1`. Changes made in the administrator workspace remain in that browser until its site data is cleared. To reset the administrator sample data, open the browser developer console on the project page and run:
+All data is stored in MongoDB, in four collections: `users`, `buildings`, `reports` and `notifications`. Every browser and every team member connected to the same database sees the same data. To reset everything to the demo data, run `npm run seed`. The demo reports are dated relative to the moment you run it, so the "This week" numbers always show recent activity.
+
+Report photos are stored inside the report document as a base64 image (JPG, PNG or WebP, at most 1.5 MB).
+
+The browser keeps only the sign-in session. Data saved in older versions of this app (`kfupm-admin-store-v1`, `reporterReports`, `reporterNotifications`) is no longer used and can be cleared. If a sign-in gets stuck, run this in the console:
 
 ```javascript
-localStorage.removeItem('kfupm-admin-store-v1');
-location.reload();
-```
-
-Administrator demo data is saved in localStorage under `kfupm-admin-store-v1`. Reporter demo reports and notifications are saved under `reporterReports` and `reporterNotifications`. Technician report pages still use their own local sample state. These stores are not synchronized: adding Reporter routes to the main app does not connect the three roles to one shared report database. All data is stored in the current browser; there is no connected backend.
-
-if the reporter does not allow login, run this in the console:
-
-```javascript
-localStorage.removeItem('kfupm-admin-store-v1');
 localStorage.removeItem('kfupm-admin-user');
 localStorage.removeItem('kfupm-admin-token');
 sessionStorage.removeItem('kfupm-admin-user');
@@ -203,10 +231,10 @@ To run all three workspaces:
 
 1. Open the project root—the folder containing the main `package.json`.
 2. Run `npm install` if you have not installed the dependencies.
-3. Run `npm run dev`.
+3. Start MongoDB and the API server (`npm run server`), then run `npm run dev` in a second terminal.
 4. Open the address printed by Vite and choose a role on the login page.
 
-Do not start a second development server from the `reporter/` directory for this setup. The root app does not render `reporter/App.jsx` or use `reporter/main.jsx`; it imports the Reporter pages and layout directly.
+Do not start a second development server from the `reporter/` directory. The Reporter pages now need the shared sign-in and the API, so `reporter/App.jsx` and `reporter/main.jsx` no longer work on their own. The root app does not render `reporter/App.jsx` or use `reporter/main.jsx`; it imports the Reporter pages and layout directly.
    
 ## Environment variables
 
@@ -214,11 +242,20 @@ The repository includes `.env.example` as a template. Copy it to `.env.local` fo
 
 | Variable | Example | Purpose |
 |---|---|---|
-| `VITE_API_URL` | `http://localhost:5000` | Base URL used by the prepared API request helper in `src/api/index.js`. The current page operations still use mock data, so setting this value alone does not connect the application to a backend. |
+| `VITE_API_URL` | *(empty)* | Leave empty in development: Vite forwards `/api` to the server. Set it only when the API runs at a different address (for example, a deployed server). |
 | `VITE_HASH_ROUTER` | `false` | Set to `true` to use hash-based routing for static hosting environments that do not provide history fallback. |
 | `VITE_MEMORY_ROUTER` | `false` | Set to `true` for embedded previews where the browser URL must not change. |
 
-No API key is required to run the current demonstration. Variables prefixed with `VITE_` are exposed to the browser bundle. **Never put passwords, private API keys, tokens, or other secrets in `VITE_` variables.**
+The API server has its own settings in `server/.env` (copy `server/.env.example`):
+
+| Variable | Example | Purpose |
+|---|---|---|
+| `MONGODB_URI` | `mongodb://127.0.0.1:27017/kfupm-maintenance` | MongoDB connection string. Local server or Atlas (`mongodb+srv://…`). |
+| `PORT` | `5000` | Port the API listens on. |
+| `JWT_SECRET` | a long random string | Secret used to sign login tokens. Each person should use their own and never commit it. |
+| `CLIENT_ORIGIN` | `http://localhost:5173` | Front-end address allowed to call the API (only needed when not going through the Vite proxy). |
+
+`server/.env` is ignored by git. No API key is required to run the current demonstration. Variables prefixed with `VITE_` are exposed to the browser bundle. **Never put passwords, private API keys, tokens, or other secrets in `VITE_` variables.**
 
 ## Scripts
 
@@ -230,6 +267,59 @@ Run these commands from the project root:
 | `npm run lint` | Runs Oxlint on the project. |
 | `npm run build` | Creates the production build in `dist/`. |
 | `npm run preview` | Serves the production build locally for preview. Run `npm run build` first. |
+| `npm run server:install` | Installs the API server's dependencies (`server/`). |
+| `npm run server` | Starts the Express API on port 5000 and restarts it when a server file changes. |
+| `npm run seed` | Replaces all users, buildings, reports and notifications in MongoDB with the demo data. |
+
+## Back end: Express + MongoDB (`server/`)
+
+The API stores **users**, **buildings**, **reports** and **notifications** in MongoDB using Mongoose. Passwords are stored only as bcrypt hashes. Signing in returns a JWT, and the front end sends it with every request (`Authorization: Bearer …`). Tokens last 8 hours; after that the app returns to the login page.
+
+| Method | Endpoint | Who can call it | Purpose |
+|---|---|---|---|
+| `POST` | `/api/auth/login` | Anyone | Sign in with email and password → `{ token, user }` |
+| `GET` | `/api/auth/me` | Signed in | The signed-in user |
+| `GET` | `/api/users` | Administrator | All users |
+| `POST` | `/api/users` | Administrator | Add a user with a temporary `password` (at least 8 characters, with a letter and a number). IDs are assigned automatically: `U-009`, `U-010`, … |
+| `GET` | `/api/users/:id` | Administrator | One user |
+| `PUT` | `/api/users/:id` | Administrator | Edit a user (name, email, phone, role, building, status) |
+| `DELETE` | `/api/users/:id` | Administrator | Remove a user (buildings that listed them as site contact are left without one) |
+| `GET` | `/api/buildings` | Signed in | All buildings |
+| `GET` | `/api/buildings/:id` | Signed in | One building |
+| `POST` | `/api/buildings` | Administrator | Add a building |
+| `PUT` | `/api/buildings/:id` | Administrator | Edit a building |
+| `DELETE` | `/api/buildings/:id` | Administrator | Remove a building (users linked to it move to "All buildings") |
+| `GET` | `/api/reports` | Signed in | Administrators and technicians: all reports. Reporters: their own. `?assigned=me` = reports assigned to the signed-in technician; `?withPhotos=true` includes photos |
+| `GET` | `/api/reports/:id` | Signed in | One report, with its photo (reporters: their own only) |
+| `POST` | `/api/reports` | Reporter, Administrator | Submit a report: `title`, `description`, `category`, `priority`, `buildingId`, optional `photo` |
+| `PUT` | `/api/reports/:id` | Administrator | Edit title, description, priority, status and technician. Notifies the reporter and the technician |
+| `DELETE` | `/api/reports/:id` | Administrator | Delete a report |
+| `POST` | `/api/reports/:id/accept` | Technician | Take a new, unassigned report |
+| `POST` | `/api/reports/:id/decline` | Technician | Pass on a new report (recorded in its activity) |
+| `POST` | `/api/reports/:id/status` | Assigned technician | `{ status: "In progress" \| "Resolved" }` |
+| `POST` | `/api/reports/:id/rate` | Reporter (owner) | `{ score: 0–10, comment }`, once, after the report is resolved |
+| `GET` | `/api/notifications` | Signed in | The signed-in user's notifications |
+| `POST` | `/api/notifications/:id/read` | Signed in | Mark one notification as read |
+| `POST` | `/api/notifications/read-all` | Signed in | Mark all as read |
+| `GET` | `/api/health` | Anyone | Shows whether the API is connected to the database |
+
+Rules the server enforces:
+
+- Emails are unique and stored in lower case.
+- Building names are unique, ignoring capital letters.
+- Building numbers are unique, so `B-09` counts as the same number as `B-9`.
+- Invalid fields are rejected with a message for each field.
+- Inactive accounts can't sign in, and an account deactivated while signed in loses access on its next request.
+- An administrator can't remove their own administrator role, deactivate their own account, or delete their own account.
+- The last active administrator can't be deleted.
+- A removed user can't sign in, and a token they already have stops working.
+- A building with open reports can't be removed. A user with open reports (submitted or assigned) can't be removed; set them to Inactive instead.
+- Reports in **Assigned** or **In progress** need an active technician. Choosing a technician for a New report moves it to Assigned.
+- Technicians can move only their own reports forward (Assigned → In progress → Resolved).
+- Reporters see only their own reports and can rate each resolved report once.
+- Photos must be JPG, PNG or WebP, at most 1.5 MB.
+
+Errors come back as `{ message, fieldErrors }`, which the forms show next to each field.
 
 ## Frameworks and dependencies
 
@@ -342,6 +432,19 @@ Swe363-Team9-Phase4-Merged/
 │   ├── main.jsx
 │   ├── package.json
 │   └── vite.config.js
+├── server/                  ← Express + MongoDB API
+│   ├── src/
+│   │   ├── models/          User.js, Building.js, Report.js, Notification.js (Mongoose schemas)
+│   │   ├── routes/          auth.js, users.js, buildings.js, reports.js, notifications.js
+│   │   ├── middleware/      auth.js (JWT check, role check)
+│   │   ├── seed/            seed.js, seedData.js (demo users, buildings, reports, notifications)
+│   │   ├── utils/           buildingNumber.js, httpError.js, reportCounts.js
+│   │   ├── app.js           Express app, routes, error handling
+│   │   ├── config.js        reads server/.env
+│   │   ├── constants.js     roles, statuses, categories
+│   │   └── index.js         connects to MongoDB and starts the server
+│   ├── .env.example
+│   └── package.json
 ├── .env.example
 ├── .gitignore
 ├── .oxlintrc.json
@@ -358,8 +461,9 @@ Swe363-Team9-Phase4-Merged/
 - `src/pages/` contains the full-page administrator and technician screens.
 - `src/components/` contains reusable layout elements, access guards, icons, UI elements, and technician report cards.
 - `src/context/` contains the shared authentication context and hook.
-- `src/api/` contains the data access layer. Its current implementation uses mock data for the administrator workspace and includes a request helper for future backend integration.
-- `src/data/` contains the initial sample users, buildings, reports, and statistics.
+- `src/api/` contains the data access layer used by all three workspaces. Everything calls the Express API except the Statistics page, which still uses sample numbers.
+- `server/` contains the Express + MongoDB API for users, buildings and sign-in.
+- `src/data/` contains the fixed option lists (roles, statuses, categories, priorities) and the sample statistics.
 - `src/assets/` contains images imported by React components.
 - `src/utils/` contains formatting and notification helpers.
 - `public/` contains static assets served directly by Vite.

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as api from '../api/index.js';
-import { APP_TODAY, PRIORITIES, REPORT_STATUSES } from '../data/mockData.js';
+import { PRIORITIES, REPORT_STATUSES } from '../data/mockData.js';
 import { ArrowRightIcon, CheckIcon, DownloadIcon } from '../components/Icons.jsx';
 import {
   Alert,
   EmptyRow,
   FilterSelect,
+  LoadError,
   Loading,
   PageHeader,
   Pagination,
@@ -15,27 +16,33 @@ import {
   StatCard,
   StatusBadge,
 } from '../components/ui.jsx';
-import { downloadCsv, formatDateTime, fullName, plural } from '../utils/format.js';
+import { downloadCsv, formatDate, formatDateTime, fullName, plural } from '../utils/format.js';
 import { useFlash } from '../utils/useFlash.js';
 
 const PAGE_SIZE = 7;
-// "This week" matches the design (7–10 October): the 4 days up to APP_TODAY.
+// "This week" = the last 7 days, including today.
 const DAY = 24 * 60 * 60 * 1000;
 const RANGES = [
-  { value: 'week', label: 'This week', days: 4 },
+  { value: 'week', label: 'This week', days: 7 },
   { value: 'month', label: 'Last 30 days', days: 30 },
   { value: 'all', label: 'All time', days: Infinity },
 ];
 
-function inRange(iso, range) {
+function rangeStart(range, today) {
   const days = RANGES.find((r) => r.value === range).days;
-  if (days === Infinity) return true;
-  const start = new Date(APP_TODAY);
+  if (days === Infinity) return null;
+  const start = new Date(today);
   start.setHours(0, 0, 0, 0);
-  return new Date(iso) >= new Date(start.getTime() - (days - 1) * DAY);
+  return new Date(start.getTime() - (days - 1) * DAY);
+}
+
+function inRange(iso, range, today) {
+  const start = rangeStart(range, today);
+  return !start || new Date(iso) >= start;
 }
 
 export default function Reports() {
+  const [today] = useState(() => new Date());
   const [reports, setReports] = useState(null);
   const [users, setUsers] = useState([]);
   const [buildings, setBuildings] = useState([]);
@@ -45,19 +52,22 @@ export default function Reports() {
   const [range, setRange] = useState('week');
   const [page, setPage] = useState(null); // null = page holding the highlighted row, else 1
   const [flash, setFlash] = useFlash();
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
-    Promise.all([api.getReports(), api.getUsers(), api.getBuildings()]).then(([r, u, b]) => {
-      setReports(r);
-      setUsers(u);
-      setBuildings(b);
-    });
+    Promise.all([api.getReports(), api.getUsers(), api.getBuildings()])
+      .then(([r, u, b]) => {
+        setReports(r);
+        setUsers(u);
+        setBuildings(b);
+      })
+      .catch((err) => setLoadError(err.message));
   }, []);
 
   const userName = (id) => fullName(users.find((u) => u.id === id));
   const buildingName = (id) => buildings.find((b) => b.id === id)?.name || 'Removed building';
 
-  const inPeriod = useMemo(() => (reports || []).filter((r) => inRange(r.submittedAt, range)), [reports, range]);
+  const inPeriod = useMemo(() => (reports || []).filter((r) => inRange(r.submittedAt, range, today)), [reports, range, today]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -77,6 +87,7 @@ export default function Reports() {
     setPage(1);
   };
 
+  if (loadError) return <LoadError message={loadError} />;
   if (!reports) return <Loading />;
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -120,7 +131,7 @@ export default function Reports() {
         </Alert>
       ) : (
         <div className="stats-grid stats-grid--4">
-          <StatCard label="Reports this week" value={reports.filter((r) => inRange(r.submittedAt, 'week')).length} hint="7–10 October 2026" />
+          <StatCard label="Reports this week" value={reports.filter((r) => inRange(r.submittedAt, 'week', today)).length} hint={`${formatDate(rangeStart('week', today))} – ${formatDate(today)}`} />
           <StatCard label="Open reports" value={open.length} hint={`${plural(resolved, 'report')} resolved`} />
           <StatCard label="Critical priority" value={critical} hint={critical ? 'Immediate attention needed' : 'Nothing critical right now'} />
           <StatCard label="Unassigned" value={unassigned} hint="Awaiting technician assignment" />

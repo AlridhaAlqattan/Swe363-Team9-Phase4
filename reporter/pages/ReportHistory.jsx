@@ -5,7 +5,6 @@ import { FiArrowRight, FiPlus, FiSearch } from "react-icons/fi";
 import { useReporter } from "../context/useReporter.js";
 
 import {
-  findBuilding,
   formatDate,
   priorities,
   statuses,
@@ -23,7 +22,7 @@ const PAGE_SIZE = 5;
 
 export default function ReportHistory() {
   // Get reports from Context
-  const { reports } = useReporter();
+  const { reports, findBuilding } = useReporter();
 
   // State variables
   const [search, setSearch] = useState("");

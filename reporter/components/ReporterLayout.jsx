@@ -16,7 +16,6 @@ import {
   FiMenu,
   FiX,
 } from "react-icons/fi";
-import { reporter } from "../data/demoData.js";
 import { useReporter } from "../context/useReporter.js";
 import { useAuth } from '../../src/context/auth.js';
 
@@ -42,6 +41,7 @@ export default function ReporterLayout() {
   const helpButtonRef = useRef(null);
   const helpModalRef = useRef(null);
   const {
+    reporter,
     notifications,
     markNotificationsRead,
     markNotificationRead,
@@ -50,7 +50,7 @@ export default function ReporterLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const unread = notifications.filter((note) => !note.read).length;
-  const initials = reporter.name
+  const initials = (reporter?.name || "")
     .split(" ")
     .map((part) => part[0])
     .slice(0, 2)
@@ -194,8 +194,8 @@ export default function ReporterLayout() {
           <div className="profile">
             <span className="avatar">{initials}</span>
             <span>
-              <strong>{reporter.name}</strong>
-              <small>{reporter.role}</small>
+              <strong>{reporter?.name}</strong>
+              <small>{reporter?.role}</small>
             </span>
           </div>
         </div>

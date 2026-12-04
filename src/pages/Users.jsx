@@ -2,12 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as api from '../api/index.js';
 import { ROLES, USER_STATUSES } from '../data/mockData.js';
-import { DownloadIcon, ArrowRightIcon } from '../components/Icons.jsx';
+import { useAuth } from '../context/auth.js';
+import { ArrowRightIcon, DownloadIcon, PlusIcon, TrashIcon } from '../components/Icons.jsx';
 import {
   Alert,
   EmptyRow,
   FilterSelect,
+  LoadError,
   Loading,
+  Modal,
   PageHeader,
   Pagination,
   SearchInput,
@@ -27,12 +30,22 @@ export default function Users() {
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(null); // null = page holding the highlighted row, else 1
   const [flash, setFlash] = useFlash();
+  const [loadError, setLoadError] = useState('');
+  const { user: me } = useAuth();
+  const [toRemove, setToRemove] = useState(null);
+  const [removeError, setRemoveError] = useState('');
+  const [removing, setRemoving] = useState(false);
 
+  function load() {
+    return Promise.all([api.getUsers(), api.getBuildings()])
+      .then(([u, b]) => {
+        setUsers(u);
+        setBuildings(b);
+      })
+      .catch((err) => setLoadError(err.message));
+  }
   useEffect(() => {
-    Promise.all([api.getUsers(), api.getBuildings()]).then(([u, b]) => {
-      setUsers(u);
-      setBuildings(b);
-    });
+    load();
   }, []);
 
   const buildingName = (id) => (id ? buildings.find((b) => b.id === id)?.name || '—' : 'All buildings');
@@ -54,6 +67,7 @@ export default function Users() {
     setPage(1);
   };
 
+  if (loadError) return <LoadError message={loadError} />;
   if (!users) return <Loading />;
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -65,6 +79,39 @@ export default function Users() {
   const active = users.filter((u) => u.status === 'Active').length;
   const techs = users.filter((u) => u.role === 'Technician');
   const availableTechs = techs.filter((t) => t.status === 'Active').length;
+
+  // Why a user can't be removed right now (null = they can).
+  function removeBlocker(u) {
+    if (u.id === me?.id) return 'You can’t remove your own account.';
+    const otherAdmins = users.filter((x) => x.id !== u.id && x.role === 'Administrator' && x.status === 'Active').length;
+    if (u.role === 'Administrator' && u.status === 'Active' && otherAdmins === 0) {
+      return 'This is the last active administrator. Add another administrator first.';
+    }
+    const links = [
+      u.openReports && plural(u.openReports, 'open report') + ' they submitted',
+      u.openAssignments && plural(u.openAssignments, 'open report') + ' assigned to them',
+    ].filter(Boolean);
+    if (links.length) {
+      return `${u.firstName} has ${links.join(' and ')}. Resolve or reassign them first, or set the account to Inactive.`;
+    }
+    return null;
+  }
+
+  async function confirmRemove() {
+    setRemoving(true);
+    try {
+      await api.deleteUser(toRemove.id);
+      setFlash({ title: 'User removed', message: `${fullName(toRemove)} (${toRemove.email}) was removed and can no longer sign in.` });
+      setToRemove(null);
+      await load();
+    } catch (err) {
+      setRemoveError(err.message);
+    } finally {
+      setRemoving(false);
+    }
+  }
+
+  const blocker = toRemove && removeBlocker(toRemove);
 
   function exportUsers() {
     downloadCsv('kfupm-users.csv', [
@@ -79,9 +126,14 @@ export default function Users() {
         title="User Management"
         subtitle="Manage registered accounts and access to building services."
         actions={
-          <button className="btn btn--secondary" onClick={exportUsers}>
-            <DownloadIcon size={16} /> Export users
-          </button>
+          <>
+            <button className="btn btn--secondary" onClick={exportUsers}>
+              <DownloadIcon size={16} /> Export users
+            </button>
+            <Link to="/users/new" className="btn btn--primary">
+              <PlusIcon size={16} /> Add user
+            </Link>
+          </>
         }
       />
 
@@ -126,7 +178,7 @@ export default function Users() {
                       <div className="cell-stack">
                         <strong>
                           {fullName(u)}
-                          {updated && <span className="muted"> · Updated</span>}
+                          {updated && <span className="muted"> · {flash.highlightLabel || 'Updated'}</span>}
                         </strong>
                         <span>{u.email}</span>
                       </div>
@@ -138,9 +190,22 @@ export default function Users() {
                     </td>
                     <td>{formatDate(u.lastSignIn)}</td>
                     <td>
-                      <Link className="link link--strong" to={`/users/${u.id}/edit`}>
-                        Edit <ArrowRightIcon size={14} />
-                      </Link>
+                      <div className="actions">
+                        <Link className="link link--strong" to={`/users/${u.id}/edit`}>
+                          Edit <ArrowRightIcon size={14} />
+                        </Link>
+                        {u.id !== me?.id && (
+                          <button
+                            className="link link--danger"
+                            onClick={() => {
+                              setRemoveError('');
+                              setToRemove(u);
+                            }}
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -159,7 +224,40 @@ export default function Users() {
         </div>
       </section>
 
-      <p className="page-footnote">Select Edit to review account details. Inactive users cannot sign in or receive new assignments.</p>
+      <p className="page-footnote">
+        Select Edit to review account details. Inactive users cannot sign in or receive new assignments. Users with open reports cannot be removed — set them to Inactive instead.
+      </p>
+
+      <Modal open={!!toRemove} onClose={() => setToRemove(null)} labelledBy="remove-user-title">
+        {toRemove && (
+          <>
+            <span className="modal__icon">
+              <TrashIcon size={20} />
+            </span>
+            <h2 id="remove-user-title">{blocker ? 'This user can’t be removed yet' : 'Remove this user?'}</h2>
+            <p className="modal__text">
+              {blocker || `${fullName(toRemove)} will be deleted from the database and will no longer be able to sign in.`}
+            </p>
+            <div className="modal__chip">
+              {fullName(toRemove)} · {toRemove.role} · {toRemove.id}
+            </div>
+            {!blocker && (
+              <p className="modal__warn">This action cannot be undone. To keep the account’s history, set it to Inactive instead.</p>
+            )}
+            {removeError && <p className="modal__warn">{removeError}</p>}
+            <div className="btn-row btn-row--end">
+              <button className="btn btn--secondary" onClick={() => setToRemove(null)}>
+                {blocker ? 'Close' : 'Cancel'}
+              </button>
+              {!blocker && (
+                <button className="btn btn--danger" onClick={confirmRemove} disabled={removing}>
+                  {removing ? 'Removing…' : 'Remove user'}
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </Modal>
     </>
   );
 }

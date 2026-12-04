@@ -1,202 +1,125 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ReporterContext } from "./ReporterContextValue.js";
-import {
-  demoReports,
-  findBuilding,
-  initialNotifications,
-  reporter,
-} from "../data/demoData.js";
+import { useAuth } from "../../src/context/auth.js";
+import * as api from "../../src/api/index.js";
+
+// How often to check for updates from admins and technicians (status changes,
+// new notifications) while the reporter workspace is open.
+const REFRESH_MS = 30_000;
+
+// The reporter pages show "Rated" for a resolved report that has a rating.
+function toReporterReport(report) {
+  return {
+    ...report,
+    userId: report.reporterId,
+    createdAt: report.submittedAt,
+    status: report.rating ? "Rated" : report.status,
+  };
+}
 
 export function ReporterProvider({ children }) {
-  const [reports, setReports] = useState(() => {
-    try {
-      const savedReports = localStorage.getItem("reporterReports");
+  const { user } = useAuth();
+  const [reports, setReports] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [buildings, setBuildings] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [warning, setWarning] = useState("");
 
-      if (savedReports) {
-        const parsedReports = JSON.parse(savedReports);
+  const [version, setVersion] = useState(0); // bump to reload now
 
-        if (Array.isArray(parsedReports)) {
-          return parsedReports;
-        }
-      }
-    } catch (error) {
-      console.error("Could not load reports:", error);
-    }
-
-    return demoReports;
-  });
-
+  // Loads the signed-in reporter's reports (with photos), notifications and the
+  // building list, then again every REFRESH_MS.
   useEffect(() => {
-    try {
-      localStorage.setItem("reporterReports", JSON.stringify(reports));
-    } catch (error) {
-      console.error("Could not save reports:", error);
-    }
-  }, [reports]);
+    let active = true;
+    const load = () =>
+      Promise.all([api.getReports({ withPhotos: true }), api.getNotifications(), api.getBuildings()])
+        .then(([myReports, myNotifications, allBuildings]) => {
+          if (!active) return;
+          setReports(myReports.map(toReporterReport));
+          setNotifications(myNotifications);
+          setBuildings(allBuildings);
+          setWarning("");
+        })
+        .catch((error) => active && setWarning(error.message || "Could not load your reports."))
+        .finally(() => active && setLoaded(true));
+    load();
+    const timer = setInterval(load, REFRESH_MS);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [version]);
 
-  const [notifications, setNotifications] = useState(() => {
-    try {
-      const saved = localStorage.getItem("reporterNotifications");
+  const refresh = () => setVersion((v) => v + 1);
 
-      if (saved !== null) {
-        const parsed = JSON.parse(saved);
+  function findBuilding(buildingId) {
+    return buildings.find((building) => building.id === buildingId);
+  }
 
-        if (Array.isArray(parsed)) {
-          return parsed;
-        }
-      }
-    } catch (error) {
-      console.error("Could not load notifications:", error);
-    }
-
-    return initialNotifications;
-  });
-
-  // Generate unique report IDs
-  const nextReportNumber = useRef(
-    Math.max(
-      0,
-      ...reports.map((report) => Number(report.id.replace("R-", "")) || 0),
-    ) + 1,
-  );
-
-  // Create a new report
-  function createReport(values) {
-    // Check that the building exists
-    if (!findBuilding(values.buildingId)) {
-      return null;
-    }
-
-    const id = `R-${nextReportNumber.current++}`;
-
-    const now = new Date().toISOString();
-
-    const newReport = {
-      id,
-      userId: reporter.id,
-      title: values.title.trim(),
+  // Create a new report. Returns the new report ID, or throws with the server's message.
+  async function createReport(values) {
+    const created = await api.createReport({
       buildingId: values.buildingId,
+      title: values.title.trim(),
       category: values.category,
       priority: values.priority,
       description: values.description.trim(),
-      status: "New",
-      createdAt: now,
-      updatedAt: now,
       photo: values.photo ?? null,
-      rating: null,
-    };
-
-    // Add the report to React state
-    setReports((previous) => [newReport, ...previous]);
-
-    // Return the new report ID
-    return id;
+      photoName: values.photoName ?? null,
+    });
+    const withPhoto = { ...created, photo: values.photo ?? null };
+    setReports((previous) => [toReporterReport(withPhoto), ...previous]);
+    return created.id;
   }
 
-  function rateReport(id, score, comment) {
-    // 1. Validate the rating
-    const numericScore = Number(score);
-
-    if (
-      score === "" ||
-      !Number.isInteger(numericScore) ||
-      numericScore < 0 ||
-      numericScore > 10 ||
-      typeof comment !== "string" ||
-      comment.length > 500
-    ) {
+  // Rate a resolved report (0–10). Returns true when saved.
+  async function rateReport(id, score, comment) {
+    try {
+      const updated = await api.rateReport(id, score, comment);
+      setReports((previous) =>
+        previous.map((item) => (item.id === id ? toReporterReport({ ...updated, photo: item.photo }) : item)),
+      );
+      return true;
+    } catch {
       return false;
     }
-
-    // 2. Find the report
-    const report = reports.find(
-      (item) => item.id === id && item.userId === reporter.id,
-    );
-
-    // 3. Check whether rating is allowed
-    if (!report || report.status !== "Resolved" || report.rating != null) {
-      return false;
-    }
-
-    // 4. Get the current date
-    const now = new Date().toISOString();
-
-    // 5. Update the report
-    setReports((previous) =>
-      previous.map((item) => {
-        if (
-          item.id === id &&
-          item.userId === reporter.id &&
-          item.status === "Resolved" &&
-          item.rating == null
-        ) {
-          return {
-            ...item,
-
-            status: "Rated",
-
-            updatedAt: now,
-
-            rating: {
-              score: numericScore,
-              comment: comment.trim(),
-              date: now,
-            },
-          };
-        }
-
-        return item;
-      }),
-    );
-
-    // 6. Rating saved successfully
-    return true;
   }
 
   function markNotificationsRead() {
-    setNotifications((previous) =>
-      previous.map((notification) => ({
-        ...notification,
-        read: true,
-      })),
-    );
+    setNotifications((previous) => previous.map((n) => ({ ...n, read: true })));
+    api.markAllNotificationsRead().catch(() => setWarning("Could not update notifications."));
   }
 
   function markNotificationRead(id) {
-    setNotifications((previous) =>
-      previous.map((notification) => {
-        if (notification.id === id) {
-          return {
-            ...notification,
-            read: true,
-          };
-        }
-
-        return notification;
-      }),
-    );
+    setNotifications((previous) => previous.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    api.markNotificationRead(id).catch(() => setWarning("Could not update notifications."));
   }
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        "reporterNotifications",
-        JSON.stringify(notifications),
-      );
-    } catch (error) {
-      console.error("Could not save notifications:", error);
-    }
-  }, [notifications]);
-
   const value = {
-    reports: reports.filter((report) => report.userId === reporter.id),
+    reporter: user && {
+      id: user.id,
+      name: `${user.firstName} ${user.lastName}`,
+      role: user.role,
+    },
+    reports,
     notifications,
+    buildings,
+    findBuilding,
     createReport,
     rateReport,
     markNotificationsRead,
     markNotificationRead,
-    storageWarning: "",
+    refresh,
+    storageWarning: warning,
   };
+
+  if (!loaded) {
+    return (
+      <div className="page-width page-top" role="status">
+        <p>Loading your reports…</p>
+      </div>
+    );
+  }
 
   return (
     <ReporterContext.Provider value={value}>

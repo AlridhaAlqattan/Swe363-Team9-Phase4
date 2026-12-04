@@ -23,7 +23,7 @@ export default function RatingPage() {
   const [message, setMessage] = useState("");
 
   // 5. Handle form submission
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     const nextErrors = {};
@@ -53,7 +53,7 @@ export default function RatingPage() {
     }
 
     // Save the rating
-    const saved = rateReport(id, Number(score), comment);
+    const saved = await rateReport(id, Number(score), comment);
 
     // Check whether saving succeeded
     if (!saved) {

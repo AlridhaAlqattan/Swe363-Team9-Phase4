@@ -2,31 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import * as api from '../api/index.js';
 import { ROLES, ROLE_HINTS, USER_STATUSES } from '../data/mockData.js';
-import { Alert, InfoRow, Loading, PageHeader, Panel, SelectField, StatusBadge, TextField } from '../components/ui.jsx';
-import { formatLongDate, formatLongDateTime, fullName, initials, isValidEmail, plural } from '../utils/format.js';
-
-const SUMMARY = {
-  firstName: 'Enter a first name.',
-  lastName: 'Enter a last name.',
-  email: 'Enter a valid email address.',
-  phone: 'Enter a valid phone number.',
-  role: 'Choose a role.',
-  status: 'Choose an account status.',
-};
+import { Alert, InfoRow, LoadError, Loading, PageHeader, Panel, SelectField, StatusBadge, TextField } from '../components/ui.jsx';
+import { formatLongDate, formatLongDateTime, fullName, initials, plural } from '../utils/format.js';
+import { errorSummary as summarize, validateUser as validate } from '../utils/userForm.js';
 
 const FIELDS = ['firstName', 'lastName', 'email', 'phone', 'role', 'buildingId', 'status'];
-
-function validate(v) {
-  const e = {};
-  if (!v.firstName.trim()) e.firstName = 'Enter a first name.';
-  if (!v.lastName.trim()) e.lastName = 'Enter a last name.';
-  if (!v.email.trim()) e.email = 'Enter an email address.';
-  else if (!isValidEmail(v.email)) e.email = 'Enter a complete email, such as maya.patel@kfupm.edu.sa.';
-  if (v.phone.trim() && !/^\+?[\d\s-]{8,16}$/.test(v.phone.trim())) e.phone = 'Use digits only, such as +966 5X XXX XXXX.';
-  if (!v.role) e.role = 'Choose a role.';
-  if (!v.status) e.status = 'Choose an account status.';
-  return e;
-}
 
 export default function EditUser() {
   const { id } = useParams();
@@ -37,7 +17,9 @@ export default function EditUser() {
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     Promise.all([api.getUser(id), api.getBuildings()])
@@ -54,7 +36,7 @@ export default function EditUser() {
           status: u.status,
         });
       })
-      .catch(() => setNotFound(true));
+      .catch((err) => (err.status === 404 || err.message.endsWith('not found') ? setNotFound(true) : setLoadError(err.message)));
   }, [id]);
 
   const dirty = useMemo(() => {
@@ -62,6 +44,7 @@ export default function EditUser() {
     return FIELDS.some((f) => (f === 'buildingId' ? (user.buildingId || 'all') !== values.buildingId : (user[f] || '') !== values[f]));
   }, [user, values]);
 
+  if (loadError) return <LoadError message={loadError} back={{ to: '/users', label: 'Back to User Management' }} />;
   if (notFound) {
     return (
       <>
@@ -88,6 +71,7 @@ export default function EditUser() {
       return;
     }
     setSaving(true);
+    setSaveError('');
     try {
       const payload = { ...values, buildingId: values.buildingId === 'all' ? null : values.buildingId };
       const saved = await api.updateUser(id, payload);
@@ -102,13 +86,14 @@ export default function EditUser() {
       });
     } catch (err) {
       setErrors(err.fieldErrors || {});
+      setSaveError(Object.keys(err.fieldErrors || {}).length ? '' : err.message);
     } finally {
       setSaving(false);
     }
   }
 
   const errorCount = Object.keys(errors).length;
-  const errorSummary = SUMMARY[Object.keys(errors)[0]] || Object.values(errors)[0];
+  const errorSummary = summarize(errors);
   const buildingOptions = [
     { value: 'all', label: 'All buildings' },
     ...buildings.map((b) => ({ value: b.id, label: `${b.name} · ${b.number}` })),
@@ -123,6 +108,7 @@ export default function EditUser() {
         meta={<span className="pill">User ID · {user.id}</span>}
       />
 
+      {saveError && <Alert tone="error" title="Changes not saved">{saveError}</Alert>}
       {errorCount > 0 && (
         <Alert tone="error" title={`Please correct ${plural(errorCount, 'field')} before saving`}>
           {errorCount === 1 ? errorSummary : 'Check the highlighted fields.'} Your other changes have been kept and are not yet saved.

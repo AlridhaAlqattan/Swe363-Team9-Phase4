@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { FiArrowLeft } from "react-icons/fi";
 import { useReporter } from "../context/useReporter.js";
-import { findBuilding, issueCategories, priorities } from "../data/demoData.js";
+import { issueCategories, priorities } from "../data/demoData.js";
 
 const MAX_PHOTO_SIZE = 1.5 * 1024 * 1024; // 1.5 MB
 const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -30,7 +30,7 @@ function photoToDataUrl(file) {
 export default function NewReportForm() {
   const { buildingId } = useParams();
   const navigate = useNavigate();
-  const { createReport } = useReporter();
+  const { createReport, findBuilding } = useReporter();
   const building = findBuilding(buildingId);
 
   const [title, setTitle] = useState("");
@@ -125,18 +125,22 @@ export default function NewReportForm() {
     setSaving(true);
     try {
       const photoDataUrl = photo ? await photoToDataUrl(photo) : null;
-      const reportId = createReport({
+      const reportId = await createReport({
         buildingId,
         title: trimmedTitle,
         category,
         priority,
         description,
         photo: photoDataUrl,
+        photoName: photo ? photo.name : null,
       });
-      if (!reportId) throw new Error("Could not create report");
       navigate(`/reporter/new/saved/${encodeURIComponent(reportId)}`);
-    } catch {
-      setMessage("Could not save the report. Please try again.");
+    } catch (error) {
+      // Show the server's field messages next to the fields when there are any.
+      if (error?.fieldErrors && Object.keys(error.fieldErrors).length) {
+        setErrors((previous) => ({ ...previous, ...error.fieldErrors }));
+      }
+      setMessage(error?.message || "Could not save the report. Please try again.");
     } finally {
       setSaving(false);
     }

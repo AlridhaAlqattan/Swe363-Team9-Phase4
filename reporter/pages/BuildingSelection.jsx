@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { FiArrowLeft, FiArrowRight, FiSearch } from "react-icons/fi";
-import { buildings } from "../data/demoData.js";
+import { useReporter } from "../context/useReporter.js";
 import { EmptyState, Pagination } from "../components/UI.jsx";
 
 const PAGE_SIZE = 5;
 
-const categories = [
-  ...new Set(buildings.map((building) => building.category)),
-].sort();
-
 export default function BuildingSelection() {
+  // Buildings come from the database (managed by administrators).
+  const { buildings } = useReporter();
+  const categories = [
+    ...new Set(buildings.map((building) => building.category)),
+  ].sort();
+
   // 1. State variables
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");

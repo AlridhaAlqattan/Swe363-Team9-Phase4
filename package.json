@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "server": "npm --prefix server run dev",
+    "seed": "npm --prefix server run seed",
+    "server:install": "npm --prefix server install",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview"
