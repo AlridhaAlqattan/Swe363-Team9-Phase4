@@ -1,0 +1,16 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { toReporterReport, upsertReport } from '../reporter/context/reporterData.js';
+import { validateReportInput, validateRatingInput } from '../server/src/utils/reporterValidation.js';
+const valid = { title: 'Broken light', category: 'Electrical', priority: 'Low', buildingId: 'bld-1' };
+const report = { id: 'R-1234', reporterId: 'U-001', submittedAt: '2026-12-04', status: 'Resolved', rating: null, photo: 'image' };
+test('valid report with optional description omitted', () => assert.deepEqual(validateReportInput(valid), {}));
+test('rejects missing fields and invalid choices', () => assert.deepEqual(Object.keys(validateReportInput({})).sort(), ['buildingId','category','priority','title']));
+test('rejects wrong types and excessive descriptions', () => assert.deepEqual(Object.keys(validateReportInput({...valid,title: 1234, description: 'x'.repeat(801), location: []})).sort(), ['description','location','title']));
+test('accepts scores 0 and 10', () => { for(const score of [0,10]) assert.deepEqual(validateRatingInput({score}), {}); });
+test('rejects coercion and invalid ratings', () => { for(const score of [true, [], '5', '', null, 1.5, -1, 11]) assert.ok(validateRatingInput({score}).score); });
+test('rejects invalid comment', () => { assert.ok(validateRatingInput({score: 4, comment: 3}).comment); assert.ok(validateRatingInput({score: 4, comment:'x'.repeat(501)}).comment); });
+test('maps API timestamps and owner', () => { const r=toReporterReport(report); assert.equal(r.createdAt,report.submittedAt); assert.equal(r.userId,report.reporterId); assert.equal(r.status,'Resolved'); });
+test('rates zero correctly and preserves photo', () => { const {photo, ...response}=report; const [r]=upsertReport([toReporterReport(report)], {...response,rating:{score:0}}); assert.equal(r.status,'Rated'); assert.equal(r.photo,photo); });
+test('upsert prevents duplicates and respects explicit null photo', () => { const rows=upsertReport([toReporterReport(report)], {...report,photo:null}); assert.equal(rows.length,1); assert.equal(rows[0].photo,null); });
+test('new report is prepended', () => assert.equal(upsertReport([toReporterReport(report)], {...report,id:'R-1235',status:'New'})[0].id,'R-1235'));

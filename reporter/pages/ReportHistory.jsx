@@ -85,9 +85,10 @@ export default function ReportHistory() {
   );
 
   // 3. Pagination
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(sortedReports.length / PAGE_SIZE)));
   const visibleReports = sortedReports.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE,
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
   );
 
   // 4. Reset pagination when filters change
@@ -272,7 +273,7 @@ export default function ReportHistory() {
 
         {/* Pagination */}
         <Pagination
-          current={page}
+          current={currentPage}
           total={sortedReports.length}
           pageSize={PAGE_SIZE}
           onChange={setPage}

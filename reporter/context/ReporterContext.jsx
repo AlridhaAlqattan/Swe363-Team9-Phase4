@@ -1,21 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ReporterContext } from "./ReporterContextValue.js";
 import { useAuth } from "../../src/context/auth.js";
 import * as api from "../../src/api/index.js";
+import { toReporterReport, upsertReport } from "./reporterData.js";
 
-// How often to check for updates from admins and technicians (status changes,
-// new notifications) while the reporter workspace is open.
 const REFRESH_MS = 30_000;
-
-// The reporter pages show "Rated" for a resolved report that has a rating.
-function toReporterReport(report) {
-  return {
-    ...report,
-    userId: report.reporterId,
-    createdAt: report.submittedAt,
-    status: report.rating ? "Rated" : report.status,
-  };
-}
 
 export function ReporterProvider({ children }) {
   const { user } = useAuth();
@@ -24,106 +13,121 @@ export function ReporterProvider({ children }) {
   const [buildings, setBuildings] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [warning, setWarning] = useState("");
+  const [version, setVersion] = useState(0);
+  const revision = useRef(0);
+  const pendingWrites = useRef(0);
 
-  const [version, setVersion] = useState(0); // bump to reload now
-
-  // Loads the signed-in reporter's reports (with photos), notifications and the
-  // building list, then again every REFRESH_MS.
+  // Ignore a poll that began before a local write. It may contain stale data.
   useEffect(() => {
     let active = true;
-    const load = () =>
-      Promise.all([api.getReports({ withPhotos: true }), api.getNotifications(), api.getBuildings()])
-        .then(([myReports, myNotifications, allBuildings]) => {
-          if (!active) return;
-          setReports(myReports.map(toReporterReport));
-          setNotifications(myNotifications);
-          setBuildings(allBuildings);
-          setWarning("");
-        })
-        .catch((error) => active && setWarning(error.message || "Could not load your reports."))
-        .finally(() => active && setLoaded(true));
+    let loading = false;
+    async function load() {
+      if (loading || pendingWrites.current) return;
+      loading = true;
+      const snapshot = revision.current;
+      try {
+        const [myReports, myNotifications, allBuildings] = await Promise.all([
+          api.getReports({ withPhotos: true }), api.getNotifications(), api.getBuildings(),
+        ]);
+        if (!active || snapshot !== revision.current) return;
+        setReports(myReports.map(toReporterReport));
+        setNotifications(myNotifications);
+        setBuildings(allBuildings);
+        setLoaded(true);
+        setWarning("");
+      } catch (error) {
+        if (active && snapshot === revision.current) {
+          setWarning(error.message || "Could not load your reporter workspace.");
+        }
+      } finally {
+        loading = false;
+      }
+    }
     load();
     const timer = setInterval(load, REFRESH_MS);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
+    return () => { active = false; clearInterval(timer); };
   }, [version]);
 
   const refresh = () => setVersion((v) => v + 1);
+
+  async function write(action) {
+    pendingWrites.current += 1;
+    revision.current += 1;
+    try {
+      return await action();
+    } finally {
+      pendingWrites.current -= 1;
+      revision.current += 1;
+      if (!pendingWrites.current) refresh();
+    }
+  }
 
   function findBuilding(buildingId) {
     return buildings.find((building) => building.id === buildingId);
   }
 
-  // Create a new report. Returns the new report ID, or throws with the server's message.
   async function createReport(values) {
-    const created = await api.createReport({
-      buildingId: values.buildingId,
-      title: values.title.trim(),
-      category: values.category,
-      priority: values.priority,
-      description: values.description.trim(),
-      photo: values.photo ?? null,
-      photoName: values.photoName ?? null,
+    return write(async () => {
+      const created = await api.createReport({
+        buildingId: values.buildingId,
+        title: values.title.trim(),
+        category: values.category,
+        priority: values.priority,
+        description: values.description.trim(),
+        photo: values.photo ?? null,
+        photoName: values.photoName ?? null,
+      });
+      setReports((previous) => upsertReport(previous, { ...created, photo: values.photo ?? null }));
+      return created.id;
     });
-    const withPhoto = { ...created, photo: values.photo ?? null };
-    setReports((previous) => [toReporterReport(withPhoto), ...previous]);
-    return created.id;
   }
 
-  // Rate a resolved report (0–10). Returns true when saved.
   async function rateReport(id, score, comment) {
-    try {
+    return write(async () => {
       const updated = await api.rateReport(id, score, comment);
-      setReports((previous) =>
-        previous.map((item) => (item.id === id ? toReporterReport({ ...updated, photo: item.photo }) : item)),
-      );
-      return true;
-    } catch {
-      return false;
+      setReports((previous) => upsertReport(previous, updated));
+      return updated;
+    });
+  }
+
+  async function markNotificationsRead() {
+    try {
+      await write(async () => {
+        await api.markAllNotificationsRead();
+        setNotifications((previous) => previous.map((n) => ({ ...n, read: true })));
+      });
+    } catch (error) {
+      setWarning(error.message || "Could not update notifications.");
     }
   }
 
-  function markNotificationsRead() {
-    setNotifications((previous) => previous.map((n) => ({ ...n, read: true })));
-    api.markAllNotificationsRead().catch(() => setWarning("Could not update notifications."));
-  }
-
-  function markNotificationRead(id) {
-    setNotifications((previous) => previous.map((n) => (n.id === id ? { ...n, read: true } : n)));
-    api.markNotificationRead(id).catch(() => setWarning("Could not update notifications."));
+  async function markNotificationRead(id) {
+    try {
+      await write(async () => {
+        const updated = await api.markNotificationRead(id);
+        setNotifications((previous) => previous.map((n) => (n.id === id ? updated : n)));
+      });
+    } catch (error) {
+      setWarning(error.message || "Could not update notification.");
+    }
   }
 
   const value = {
-    reporter: user && {
-      id: user.id,
-      name: `${user.firstName} ${user.lastName}`,
-      role: user.role,
-    },
-    reports,
-    notifications,
-    buildings,
-    findBuilding,
-    createReport,
-    rateReport,
-    markNotificationsRead,
-    markNotificationRead,
-    refresh,
-    storageWarning: warning,
+    reporter: user && { id: user.id, name: `${user.firstName} ${user.lastName}`, role: user.role },
+    reports, notifications, buildings, findBuilding, createReport, rateReport,
+    markNotificationsRead, markNotificationRead, refresh, storageWarning: warning,
   };
 
+  // Never show empty results when the first request actually failed.
   if (!loaded) {
     return (
-      <div className="page-width page-top" role="status">
-        <p>Loading your reports…</p>
+      <div className="page-width page-top">
+        {warning ? (
+          <><p role="alert">{warning}</p><button type="button" className="btn btn-primary" onClick={refresh}>Retry</button></>
+        ) : <p role="status">Loading your reporter workspace…</p>}
       </div>
     );
   }
 
-  return (
-    <ReporterContext.Provider value={value}>
-      {children}
-    </ReporterContext.Provider>
-  );
+  return <ReporterContext.Provider value={value}>{children}</ReporterContext.Provider>;
 }
