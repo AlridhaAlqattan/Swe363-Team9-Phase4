@@ -10,11 +10,14 @@ import { openReportsByBuilding } from '../utils/reportCounts.js';
 const router = Router();
 router.use(requireAuth);
 
-const pick = (body = {}) => ({
-  name: typeof body.name === 'string' ? body.name.trim() : body.name,
-  number: typeof body.number === 'string' ? body.number.trim() : body.number,
-  category: body.category,
-});
+const pick = (body = {}) => {
+  for (const field of ['name', 'number', 'category']) {
+    if (typeof body[field] !== 'string') {
+      throw new HttpError(400, 'Invalid building details.', { [field]: 'Enter a text value.' });
+    }
+  }
+  return { name: body.name.trim(), number: body.number.trim(), category: body.category };
+};
 
 // Returns { name?: building, number?: building } for any clash with another building.
 async function findConflicts({ name, number }, ignoreId) {

@@ -1,5 +1,5 @@
 // npm run seed  → fills the database with the starting users, buildings,
-// reports and notifications. It REPLACES everything in those collections.
+// reports and notifications. Existing data requires explicit --reset-demo.
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { config } from '../config.js';
@@ -11,6 +11,13 @@ import { DEMO_PASSWORD, buildings, notifications, reports, users } from './seedD
 
 await mongoose.connect(config.mongoUri);
 console.log(`[seed] Connected to ${mongoose.connection.host}/${mongoose.connection.name}`);
+
+const occupied = await Promise.all([User.exists({}), Building.exists({}), Report.exists({}), Notification.exists({})]);
+if (occupied.some(Boolean) && !process.argv.includes('--reset-demo')) {
+  console.error('[seed] Database is not empty. Refusing to replace existing data. Use --reset-demo only for a disposable demo database.');
+  await mongoose.disconnect();
+  process.exit(1);
+}
 
 await Promise.all([User.deleteMany({}), Building.deleteMany({}), Report.deleteMany({}), Notification.deleteMany({})]);
 

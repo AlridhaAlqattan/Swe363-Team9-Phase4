@@ -29,3 +29,9 @@ export async function notify(userIds, reportId, message) {
   if (!ids.length) return;
   await Notification.insertMany(ids.map((userId) => ({ userId, reportId, message })));
 }
+
+// A saved report action must not appear to fail just because its notification failed.
+export async function notifyBestEffort(userIds, reportId, message) {
+  try { await notify(userIds, reportId, message); }
+  catch (error) { console.error('[notification] Could not deliver update:', error.name); }
+}

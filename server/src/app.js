@@ -17,7 +17,22 @@ app.use(cors({ origin: config.clientOrigin }));
 app.use(express.json({ limit: '3mb' }));
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' });
+  const connected = mongoose.connection.readyState === 1;
+  res.status(connected ? 200 : 503).json({ ok: connected, database: connected ? 'connected' : 'disconnected' });
+});
+
+// Avoid buffering requests indefinitely if the database disconnects.
+app.use('/api', (_req, _res, next) => {
+  if (mongoose.connection.readyState !== 1) return next(new HttpError(503, 'The database is unavailable. Please try again shortly.'));
+  next();
+});
+
+// JSON request bodies must be objects, including on update endpoints.
+app.use('/api', (req, _res, next) => {
+  if (req.body !== undefined && (!req.body || Array.isArray(req.body) || typeof req.body !== 'object')) {
+    return next(new HttpError(400, 'Request body must be a JSON object.'));
+  }
+  next();
 });
 
 app.use('/api/auth', authRoutes);
@@ -52,6 +67,9 @@ app.use((err, _req, res, _next) => {
   if (err?.type === 'entity.parse.failed') {
     return res.status(400).json({ message: 'Invalid JSON body.' });
   }
-  console.error(err);
+  if (['MongoNetworkError', 'MongoServerSelectionError', 'MongooseServerSelectionError', 'MongoNetworkTimeoutError'].includes(err?.name)) {
+    return res.status(503).json({ message: 'The database is unavailable. Please try again shortly.' });
+  }
+  console.error('[api] Request failed:', err.name);
   res.status(500).json({ message: 'Something went wrong on the server.' });
 });

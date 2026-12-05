@@ -2,7 +2,7 @@
   "name": "kfupm-maintenance-server",
   "private": true,
   "version": "1.0.0",
-  "description": "KFUPM Building Maintenance API — Express + MongoDB (users and buildings)",
+  "description": "KFUPM Building Maintenance Phase 5 API \u2014 authentication, users, buildings, reports, notifications and statistics",
   "type": "module",
   "main": "src/index.js",
   "scripts": {

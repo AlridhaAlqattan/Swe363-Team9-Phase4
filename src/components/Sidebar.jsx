@@ -3,7 +3,6 @@ import icon from "../assets/GreenBuildingIcon.png";
 import { useState } from 'react';
 import Offcanvas from 'react-bootstrap/Offcanvas';
 import Button from 'react-bootstrap/Button';
-import { Route, Routes, BrowserRouter } from 'react-router-dom';
 import { NavLink } from 'react-router-dom';
 
 function Sidebar(props) {
@@ -29,7 +28,7 @@ function Sidebar(props) {
                     <ol>
                         {props.elms.map((e) => (
 
-                            <NavLink to={e.link} className="btn btn-primary mb-2 w-100 Elements">
+                            <NavLink key={e.link} onClick={() => setShow(false)} to={e.link} className="btn btn-primary mb-2 w-100 Elements">
                                 {e.name}
                             </NavLink>
                         )

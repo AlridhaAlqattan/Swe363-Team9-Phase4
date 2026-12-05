@@ -10,7 +10,7 @@ import { priorityBadge } from './priorityBadge.jsx';
 //   New + unassigned  → Accept / Reject
 //   Assigned to me    → Start work (Assigned only) / Mark as resolved
 // `onUpdated(report)` is called with the saved report after an action.
-function ReportCard({ report, onUpdated }) {
+function ReportCard({ report, onUpdated, onRefresh }) {
     const { user } = useAuth();
     const [choice, setChoice] = useState("");
     const [busy, setBusy] = useState(false);
@@ -26,6 +26,7 @@ function ReportCard({ report, onUpdated }) {
     else if (report.technicianId && !mine) unavailableMessage = "Report is already assigned to a technician";
 
     async function run(action, doneMessage) {
+        if (busy) return;
         setBusy(true);
         setError("");
         try {
@@ -44,7 +45,8 @@ function ReportCard({ report, onUpdated }) {
     return (
         <div id="ReportCardContainer">
             <Card style={{ width: "100%", borderRadius: "15px" }}>
-                {(!choice) ? (<>
+                {choice && <p className="choiceMade" role="status">{report.id}: {choice}</p>}
+                <>
                     <Card.Header>{report.id} - {report.title}</Card.Header>
                     <Card.Body>
                         <div className="table">
@@ -59,7 +61,7 @@ function ReportCard({ report, onUpdated }) {
                             <span>{report.category}</span>
 
                             <div style={{ opacity: "0.7" }}>Evidence</div>
-                            <span>{report.photo ? <img src={report.photo} alt={`Evidence for ${report.title}`} /> : (report.hasPhoto ? "Loading photo…" : "No photo attached")}</span>
+                            <span>{report.photo ? <img src={report.photo} alt={`Evidence for ${report.title}`} /> : (report.hasPhoto ? "Photo unavailable" : "No photo attached")}</span>
 
                             <div style={{ opacity: "0.7" }}>Description</div>
                             <span>{report.description || "—"}</span>
@@ -85,7 +87,7 @@ function ReportCard({ report, onUpdated }) {
                         </>) : mine && report.status !== "Resolved" ? (<>
                             {report.status === "Assigned" && (
                                 <Button variant="primary" disabled={busy}
-                                    onClick={() => run(() => api.setReportStatus(report.id, "In progress"), "Work started. The reporter has been notified.")}>
+                                    onClick={() => run(() => api.setReportStatus(report.id, "In progress"), "Work started successfully.")}>
                                     Start work
                                 </Button>
                             )}
@@ -96,12 +98,10 @@ function ReportCard({ report, onUpdated }) {
                         </>) : (
                             <span>{unavailableMessage}</span>
                         )}
-                        {error && <span style={{ color: "#b83a35", width: "100%", textAlign: "center" }} role="alert">{error}</span>}
+                        {busy && <span role="status">Saving changes…</span>}
+                        {error && <span style={{ color: "#b83a35", width: "100%", textAlign: "center" }} role="alert">{error}{onRefresh && <Button variant="link" disabled={busy} onClick={onRefresh}>Refresh report</Button>}</span>}
                     </Card.Footer>
                 </>
-                ) : (
-                    <p className="choiceMade">{report.id}: {choice}</p>
-                )}
             </Card>
         </div>
     )

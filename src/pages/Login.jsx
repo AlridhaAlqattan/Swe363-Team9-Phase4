@@ -43,7 +43,7 @@ const HOME_PATHS = {
 };
 
 export default function Login({ initialRole = 'Administrator' }) {
-  const { user, signIn, signOut } = useAuth();
+  const { user, signIn } = useAuth();
   const navigate = useNavigate();
 
   const [role, setRole] = useState(initialRole);
@@ -75,6 +75,7 @@ export default function Login({ initialRole = 'Administrator' }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (submitting) return;
 
     const nextErrors = {};
 
@@ -99,16 +100,7 @@ export default function Login({ initialRole = 'Administrator' }) {
     setSubmitting(true);
 
     try {
-      const signedInUser = await signIn(email, password, remember);
-
-      if (signedInUser.role !== role) {
-        signOut();
-        setErrors({});
-        setFormError(
-          `This email is registered as ${signedInUser.role}. Choose that role and try again.`
-        );
-        return;
-      }
+      const signedInUser = await signIn(email, password, remember, role);
 
       navigate(HOME_PATHS[signedInUser.role], { replace: true });
     } catch (error) {

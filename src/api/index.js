@@ -11,10 +11,10 @@
 // (see vite.config.js), so the server must be running: `npm run server`.
 // ---------------------------------------------------------------------------
 
-const API_BASE = import.meta.env.VITE_API_URL || '';
-const TOKEN_KEY = 'kfupm-admin-token';
-const USER_KEY = 'kfupm-admin-user';
-const SERVER_DOWN = 'Can’t reach the server. Check that it is running (npm run server) and that MongoDB is started.';
+import { readToken, clearSession } from './session.js';
+
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const SERVER_DOWN = 'The service is unavailable. Please try again shortly.';
 
 export class ApiError extends Error {
   constructor(message, fieldErrors = {}, status) {
@@ -24,57 +24,51 @@ export class ApiError extends Error {
   }
 }
 
-function readToken() {
-  try {
-    return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function clearSession() {
-  try {
-    [localStorage, sessionStorage].forEach((s) => {
-      s.removeItem(TOKEN_KEY);
-      s.removeItem(USER_KEY);
-    });
-  } catch {
-    /* ignore */
-  }
-}
-
-// Sends a request to the server and returns the JSON body.
-// Errors come back as ApiError with the server's message and field errors.
-export async function request(path, { method = 'GET', body } = {}) {
+// Bound both the connection and response body wait; callers can cancel on unmount.
+export async function request(path, { method = 'GET', body, signal } = {}) {
   const token = readToken();
-  let res;
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener('abort', cancel, { once: true });
+  const timer = setTimeout(cancel, 15000);
   try {
-    res = await fetch(`${API_BASE}${path}`, {
+    const res = await fetch(`${API_BASE}${path}`, {
       method,
+      signal: controller.signal,
       headers: {
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-  } catch {
-    throw new ApiError(SERVER_DOWN);
-  }
-
-  if (res.status === 204) return null;
-  const data = await res.json().catch(() => ({}));
-  // No JSON error body on a 5xx usually means the dev proxy couldn't reach the server.
-  if (res.status >= 500 && !data.message) throw new ApiError(SERVER_DOWN, {}, res.status);
-
-  if (!res.ok) {
-    // Expired or invalid session: sign out and go back to the login page.
-    if (res.status === 401 && token && !path.startsWith('/api/auth/login')) {
+    if (res.status === 204) return null;
+    const raw = await res.text();
+    let data;
+    try { data = JSON.parse(raw); } catch { data = null; }
+    if (res.status === 401 && token && !path.startsWith('/api/auth/login') && token === readToken()) {
       clearSession();
-      window.location.assign(`${import.meta.env.BASE_URL}login`);
+      window.dispatchEvent(new Event('auth:expired'));
     }
-    throw new ApiError(data.message || 'Request failed', data.fieldErrors, res.status);
+    if (!res.ok) {
+      throw new ApiError(data?.message || (res.status >= 500 ? SERVER_DOWN : 'Request failed.'), data?.fieldErrors, res.status);
+    }
+    if (data === null) throw new ApiError('The server returned an invalid response. Please try again.');
+    return data;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    if (signal?.aborted) throw err;
+    throw new ApiError(controller.signal.aborted
+      ? 'The request timed out. Please refresh to check the latest status before trying again.'
+      : SERVER_DOWN);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
   }
-  return data;
+}
+
+export function getCurrentUser(options) {
+  return request('/api/auth/me', options);
 }
 
 const enc = encodeURIComponent;
@@ -184,17 +178,17 @@ export async function deleteBuilding(id) {
 
 // GET /api/reports   (admins and technicians: all; reporters: their own)
 //   assignedToMe: only reports assigned to the signed-in technician.
-export async function getReports({ withPhotos = false, assignedToMe = false } = {}) {
+export async function getReports({ withPhotos = false, assignedToMe = false, signal } = {}) {
   const params = new URLSearchParams();
   if (withPhotos) params.set('withPhotos', 'true');
   if (assignedToMe) params.set('assigned', 'me');
   const qs = params.toString();
-  return request(`/api/reports${qs ? `?${qs}` : ''}`);
+  return request(`/api/reports${qs ? `?${qs}` : ''}`, { signal });
 }
 
 // GET /api/reports/:id   (includes the photo)
-export async function getReport(id) {
-  return request(`/api/reports/${enc(id)}`);
+export async function getReport(id, options) {
+  return request(`/api/reports/${enc(id)}`, options);
 }
 
 // POST /api/reports   (reporter)  { title, description, category, priority, buildingId, location?, photo?, photoName? }

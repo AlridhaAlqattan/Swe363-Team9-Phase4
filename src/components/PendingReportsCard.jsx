@@ -1,15 +1,18 @@
 import { Table, Form, Badge, Button, Card } from 'react-bootstrap';
 import "./PendingReportsCard.css";
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useRemoteData } from '../utils/useRemoteData.js';
+import ReportLoadState from './ReportLoadState.jsx';
 import { FaClock, FaCheck, FaCheckCircle, FaTools } from 'react-icons/fa';
 import ReportCard from './ReportCard';
 import { priorityBadge } from './priorityBadge.jsx';
 import * as api from '../api/index.js';
 
+const loadReports = (signal) => api.getReports({ signal });
+
 // All reports from the database. Technicians can open one and accept it.
 function PendingReportsCard() {
-    const [reports, setReports] = useState(null);
-    const [loadError, setLoadError] = useState("");
+    const { data: reports, setData: setReports, loading, error, reload } = useRemoteData(loadReports);
 
     const [showReport, setShowReport] = useState(false);
     const [selectedReport, setSelectedReport] = useState(null);
@@ -18,13 +21,7 @@ function PendingReportsCard() {
     const [priority, setPriority] = useState("All");
     const [status, setStatus] = useState("New");
 
-    useEffect(() => {
-        api.getReports()
-            .then(setReports)
-            .catch((err) => setLoadError(err.message));
-    }, []);
-
-    const filteredReports = reports.filter((report) => {
+    const filteredReports = (reports || []).filter((report) => {
         const searchMatch = report.title.toLowerCase().includes(search.toLowerCase()) || report.id.toLowerCase().includes(search.toLowerCase());
         const priorityMatch = priority === "All" || report.priority === priority;
         const statusMatch = status === "All" || report.status === status;
@@ -43,10 +40,6 @@ function PendingReportsCard() {
     const handleView = report => {
         setSelectedReport(report);
         setShowReport(true);
-        // The list has no photos; load the full report for the detail view.
-        api.getReport(report.id)
-            .then((full) => setSelectedReport((current) => (current?.id === full.id ? full : current)))
-            .catch(() => {});
     }
     const handleBack = () => {
         setShowReport(false);
@@ -65,7 +58,7 @@ return (
                 <div style={{display:"flex",flexDirection:"column",alignItems:"baseline",justifyContent:"left"}}>
                 <Button variant="link" style={{textDecoration:"none", color:"green",fontWeight:"bold",margin:"1rem"}} onClick={handleBack} >← Back</Button>
                 </div>
-                <ReportCard report={selectedReport} onUpdated={handleUpdated} />
+                <ReportDetails key={selectedReport.id} id={selectedReport.id} onUpdated={handleUpdated} />
                  </>
             ) : (
                 <>
@@ -87,7 +80,7 @@ return (
                 <option value="Resolved">Resolved</option>
             </Form.Select>
             </div>
-            {loadError && <div role="alert" style={{color:"#b83a35",padding:"0 1rem 1rem"}}>{loadError}</div>}
+            <ReportLoadState loading={loading} error={error} reload={reload} />
             <Table>
 
                 <thead>
@@ -101,7 +94,7 @@ return (
                     </tr>
                 </thead>
                 <tbody>
-                    {filteredReports.map((report) => (
+                    {!loading && !error && filteredReports.map((report) => (
                         <tr key={report.id}>
                             <td><span style={{opacity:0.6,fontStyle:"italic"}}>{report.id}</span><p>{report.title}</p></td>
                             <td>{priorityBadge(report.priority)}</td>
@@ -114,20 +107,32 @@ return (
                                 }</td>
                         </tr>
                     ))}
-                    {reports && !filteredReports.length && (
+                    {!loading && !error && reports && !filteredReports.length && (
                         <tr><td colSpan={6} style={{textAlign:"center",opacity:0.7,padding:"2rem"}}>No reports match these filters.</td></tr>
                     )}
                 </tbody>
 
             </Table>
             <div style={{fontWeight:"bold",padding:"0.5rem"}}>
-                {reports ? `Showing ${filteredReports.length} of ${reports.length}` : (loadError ? "" : "Loading reports…")}
+                {!loading && !error && reports ? `Showing ${filteredReports.length} of ${reports.length}` : ""}
             </div>
                        </>)}
                         </Card>
         </div>
     )
 
+}
+
+function ReportDetails({ id, onUpdated }) {
+    const load = useCallback((signal) => api.getReport(id, { signal }), [id]);
+    const { data, setData, loading, error, reload } = useRemoteData(load);
+    return <>
+        <ReportLoadState loading={loading} error={error} reload={reload} label="Loading report details…" />
+        {!loading && !error && data && <ReportCard report={data} onRefresh={reload} onUpdated={(updated) => {
+            setData((current) => ({ ...updated, photo: current.photo }));
+            onUpdated(updated);
+        }} />}
+    </>;
 }
 
 export default PendingReportsCard;

@@ -15,6 +15,7 @@ export const USER_ERROR_SUMMARY = {
 // Same rule as the server: at least 8 characters with a letter and a number.
 export function passwordProblem(password) {
   if (!password) return 'Enter a temporary password.';
+  if (password.length > 72) return 'Use at most 72 characters.';
   if (password.length < 8) return 'Use at least 8 characters.';
   if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Use at least one letter and one number.';
   return null;

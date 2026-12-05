@@ -1,10 +1,10 @@
 # KFUPM Building Maintenance
 
-**SWE 363 Term Project — Team 9 — Phase 4**
+**SWE 363 Term Project — Team 9 — Phase 5 — Back-End**
 
 ## Project description
 
-KFUPM Building Maintenance is a React front-end for managing building maintenance operations. It provides separate workspaces for administrators and technicians and reporter.
+KFUPM Building Maintenance is a React application with a Node.js, Express and MongoDB backend for managing building maintenance operations. It provides separate workspaces for administrators and technicians and reporter.
 
 Administrators can manage registered accounts and buildings, review maintenance reports, assign technicians, update report information, and view system statistics. Technicians can view pending reports and review reports assigned to them. Reporter can send new reports and view his old reports.
 
@@ -26,7 +26,7 @@ Users, buildings, maintenance reports and notifications are stored in **MongoDB*
 - Open a report and **Accept** it (it becomes assigned to you) or **Reject** it.
 - View the reports assigned to you, then **Start work** and **Mark as resolved**. The reporter is notified at each step.
 
-### Reporter workspace (outside)
+### Reporter workspace
 
 The Reporter workspace allows KFUPM users to create and track
 building maintenance reports.
@@ -100,7 +100,7 @@ The Node.js versions above match the engine requirements declared by the Vite an
    cp .env.example .env.local
    ```
 
-   The demo can run without an environment file. See [Environment variables](#environment-variables) for details.
+   The front end uses the development proxy by default. The API and MongoDB must be running for login and data access. See [Environment variables](#environment-variables) for details.
 
 5. Set up the API server (first time only):
 
@@ -110,7 +110,7 @@ The Node.js versions above match the engine requirements declared by the Vite an
 
    Copy `server/.env.example` to `server/.env` (`Copy-Item server/.env.example server/.env` on Windows, `cp server/.env.example server/.env` on macOS/Linux). Then set `MONGODB_URI` to your database and `JWT_SECRET` to a long random string.
 
-6. **For a fresh demo database only**, run the command below to load the demo records. It replaces all users, buildings, reports, and notifications in the configured database. **Skip this step when connecting to the team’s existing database.**
+6. **For a fresh demo database only**, run the command below to load the demo records. It adds demo records only when all four collections are empty; otherwise it stops without changing records. **Skip this step when connecting to the team’s existing database.**
 
    ```bash
    npm run seed
@@ -136,7 +136,7 @@ The Node.js versions above match the engine requirements declared by the Vite an
 
 ### Demo accounts
 
-Mock authentication uses the demonstration password for active demo accounts.
+Authentication verifies the stored bcrypt password hash in MongoDB. These accounts are available only after seeding a fresh demo database.
 
 | Workspace | Email | Password |
 |---|---|---|
@@ -209,7 +209,7 @@ These are demonstration credentials only. They must not be used as real producti
 
 ### Data persistence and reset
 
-All data is stored in MongoDB, in four collections: `users`, `buildings`, `reports` and `notifications`. Every browser and every team member connected to the same database sees the same data. To reset everything to the demo data, run `npm run seed`. The demo reports are dated relative to the moment you run it, so the "This week" numbers always show recent activity.
+All data is stored in MongoDB, in four collections: `users`, `buildings`, `reports` and `notifications`. Every browser and every team member connected to the same database sees the same data. To deliberately reset a disposable demo database, run `npm --prefix server run seed -- --reset-demo`. This deletes and replaces the four collections. Normal `npm run seed` refuses to overwrite existing records. The demo reports are dated relative to the moment you run it, so the "This week" numbers always show recent activity.
 
 Report photos are stored inside the report document as a base64 image (JPG, PNG or WebP, at most 1.5 MB).
 
@@ -234,7 +234,7 @@ To run all three workspaces:
 3. Start MongoDB and the API server (`npm run server`), then run `npm run dev` in a second terminal.
 4. Open the address printed by Vite and choose a role on the login page.
 
-Do not start a second development server from the `reporter/` directory. The Reporter pages now need the shared sign-in and the API, so `reporter/App.jsx` and `reporter/main.jsx` no longer work on their own. The root app does not render `reporter/App.jsx` or use `reporter/main.jsx`; it imports the Reporter pages and layout directly.
+Start the application only from the root. The obsolete standalone Reporter entry points and their duplicate package/configuration files have been removed; all Reporter pages, context, components and styles remain integrated through `src/App.jsx`. The older unauthenticated `backend/server.js` was also removed; `server/` is the single backend for all roles.
    
 ## Environment variables
 
@@ -252,7 +252,8 @@ The API server has its own settings in `server/.env` (copy `server/.env.example`
 |---|---|---|
 | `MONGODB_URI` | `mongodb://127.0.0.1:27017/kfupm-maintenance` | MongoDB connection string. Local server or Atlas (`mongodb+srv://…`). |
 | `PORT` | `5000` | Port the API listens on. |
-| `JWT_SECRET` | a long random string | Secret used to sign login tokens. Each person should use their own and never commit it. |
+| `JWT_SECRET` | a random value of at least 32 characters | Required in production. If omitted in development, a temporary random secret is generated and sessions expire on server restart. Never commit it. |
+| `NODE_ENV` | `development` or `production` | Production rejects a missing or short JWT secret. |
 | `CLIENT_ORIGIN` | `http://localhost:5173` | Front-end address allowed to call the API (only needed when not going through the Vite proxy). |
 
 `server/.env` is ignored by git. No API key is required to run the current demonstration. Variables prefixed with `VITE_` are exposed to the browser bundle. **Never put passwords, private API keys, tokens, or other secrets in `VITE_` variables.**
@@ -269,7 +270,9 @@ Run these commands from the project root:
 | `npm run preview` | Serves the production build locally for preview. Run `npm run build` first. |
 | `npm run server:install` | Installs the API server's dependencies (`server/`). |
 | `npm run server` | Starts the Express API on port 5000 and restarts it when a server file changes. |
-| `npm run seed` | Replaces all users, buildings, reports and notifications in MongoDB with the demo data. |
+| `npm run seed` | Seeds an empty database; refuses to overwrite existing data. |
+| `npm test` | Runs the unit tests. |
+| `npm run test:integration` | Runs both API suites against temporary databases on local MongoDB port 27017. |
 
 ## Back end: Express + MongoDB (`server/`)
 
@@ -357,7 +360,7 @@ Rules the server enforces:
 - Reporters see only their own reports and can rate each resolved report once.
 - Photos must be JPG, PNG or WebP, at most 1.5 MB.
 
-Errors come back as `{ message, fieldErrors }`, which the forms show next to each field.
+Errors come back as `{ message, fieldErrors? }`, which the forms show next to each field.
 
 ## Frameworks and dependencies
 
@@ -387,109 +390,42 @@ The exact resolved dependency versions are recorded in `package-lock.json`. Use 
 ## Repository structure
 
 ```text
-Swe363-Team9-Phase4-Merged/
-├── public/
-│   ├── images/
-│   │   ├── login-building.jpg
-│   │   └── reading-room-leak.jpg
-│   ├── src/assets/
-│   │   ├── brokenAC.jpg
-│   │   └── brokenAC2.jpg
-│   └── favicon.svg
+Swe363-Team9-Phase5/
 ├── src/
-│   ├── api/
-│   │   └── index.js
-│   ├── assets/
-│   │   ├── KFUPM.jpg
-│   │   ├── GreenBuildingIcon.png
-│   │   ├── building.jpeg
-│   │   ├── brokenAC.jpg
-│   │   └── brokenAC2.jpg
-│   ├── components/
-│   │   ├── AdminLayout.jsx
-│   │   ├── RequireAdmin.jsx
-│   │   ├── RequireTechnician.jsx
-│   │   ├── Sidebar.jsx
-│   │   ├── Sidebar.css
-│   │   ├── PendingReportsCard.jsx
-│   │   ├── PendingReportsCard.css
-│   │   ├── ReportCard.jsx
-│   │   ├── ReportCard.css
-│   │   ├── Icons.jsx
-│   │   └── ui.jsx
-│   │   └── RequireReporter.jsx
-│   ├── context/
-│   │   ├── AuthContext.jsx
-│   │   └── auth.js
-│   ├── data/
-│   │   └── mockData.js
-│   ├── pages/
-│   │   ├── Login.jsx
-│   │   ├── Users.jsx
-│   │   ├── EditUser.jsx
-│   │   ├── Buildings.jsx
-│   │   ├── BuildingForm.jsx
-│   │   ├── Reports.jsx
-│   │   ├── ReportDetail.jsx
-│   │   ├── Statistics.jsx
-│   │   ├── Technician.jsx
-│   │   ├── PendingReports.jsx
-│   │   ├── PendingReports.css
-│   │   ├── AssignedReports.jsx
-│   │   ├── AssignedReports.css
-│   │   └── Technician.css
-│   ├── utils/
-│   │   ├── format.js
-│   │   └── useFlash.js
-│   ├── App.jsx
-│   ├── main.jsx
-│   └── index.css
+│   ├── api/                Shared API requests and browser session storage
+│   ├── components/         Existing layouts, guards, technician cards and load states
+│   ├── context/            Shared authentication
+│   ├── pages/              Administrator and technician pages
+│   ├── data/               Form choices and labels
+│   ├── utils/              Formatting, flash messages and cancellable data loading
+│   ├── assets/             Team artwork
+│   ├── App.jsx             Routes for all three roles
+│   └── main.jsx            Single React entry point and router
 ├── reporter/
-│   ├── components/
-│   │   ├── ReporterLayout.jsx
-│   │   └── UI.jsx
-│   ├── context/
-│   │   ├── ReporterContext.jsx
-│   │   ├── ReporterContextValue.js
-│   │   └── useReporter.js
-│   ├── data/
-│   │   └── demoData.js
-│   ├── pages/
-│   │   ├── BuildingSelection.jsx
-│   │   ├── NewReportForm.jsx
-│   │   ├── NewReportHome.jsx
-│   │   ├── RatingPage.jsx
-│   │   ├── RatingSuccess.jsx
-│   │   ├── ReportDetails.jsx
-│   │   ├── ReportHistory.jsx
-│   │   └── SubmitSuccess.jsx
-│   ├── styles/
-│   │   └── app.css
-│   ├── App.jsx
-│   ├── index.html
-│   ├── main.jsx
-│   ├── package.json
-│   └── vite.config.js
-├── server/                  ← Express + MongoDB API
+│   ├── components/         Reporter layout and UI
+│   ├── context/            Reporter API data and polling
+│   ├── data/               Choices and formatting helpers
+│   ├── pages/              Existing Reporter screens
+│   └── styles/             Existing Reporter styling
+├── server/
 │   ├── src/
-│   │   ├── models/          User.js, Building.js, Report.js, Notification.js (Mongoose schemas)
-│   │   ├── routes/          auth.js, users.js, buildings.js, reports.js, notifications.js, statistics.js
-│   │   ├── middleware/      auth.js (JWT check, role check)
-│   │   ├── seed/            seed.js, seedData.js (demo users, buildings, reports, notifications)
-│   │   ├── utils/           buildingNumber.js, httpError.js, reportCounts.js, statistics.js
-│   │   ├── app.js           Express app, routes, error handling
-│   │   ├── config.js        reads server/.env
-│   │   ├── constants.js     roles, statuses, categories
-│   │   └── index.js         connects to MongoDB and starts the server
+│   │   ├── models/         User, Building, Report and Notification
+│   │   ├── routes/         Authentication, CRUD, technician actions and statistics
+│   │   ├── middleware/     Authentication and role checks
+│   │   ├── seed/           Optional demo data with overwrite protection
+│   │   ├── utils/          Validation, report counts and statistics
+│   │   ├── app.js          Express routes and JSON errors
+│   │   ├── config.js       Environment configuration
+│   │   └── index.js        MongoDB connection and HTTP server
+│   ├── tests/              Reporter and Phase 5 API integration suites
 │   ├── .env.example
-│   └── package.json
-├── .env.example
-├── .gitignore
-├── .oxlintrc.json
-├── index.html
-├── package.json
-├── package-lock.json
-├── vite.config.js
+│   └── package.json / package-lock.json
+├── public/                 Static images
+├── tests/                  Unit tests
+├── docs/                   API examples and Phase 5 change/verification record
+├── .env.example / .gitignore / .oxlintrc.json
+├── index.html / vite.config.js
+├── package.json / package-lock.json
 ├── README.md
 └── AI_USAGE.md
 ```
@@ -545,6 +481,20 @@ Rating request: `POST /api/reports/R-1043/rate` with `{"score":8,"comment":"Fixe
 
 ### Reporter tests
 
-From the repository root, run `node --test tests/reporter.unit.test.mjs` (no dependencies required). For the live API suite, install server dependencies and start a **local** MongoDB instance on port 27017, then run `node server/tests/reporter.integration.mjs`. This suite uses a randomly named local test database and removes only that database on exit. It exercises login, building retrieval, report validation, creation, photos, ownership, notification permissions, resolution, and duplicate-rating prevention. It does not use the team's Atlas database or `.env`. The unit suite passed; live API and browser checks still need to be run in a dependency-enabled environment.
+From the repository root, run `node --test tests/reporter.unit.test.mjs` (no dependencies required). For the live API suite, install server dependencies and start a **local** MongoDB instance on port 27017, then run `node server/tests/reporter.integration.mjs`. This suite uses a randomly named local test database and removes only that database on exit. It exercises login, building retrieval, report validation, creation, photos, ownership, notification permissions, resolution, and duplicate-rating prevention. It does not use the team's Atlas database or `.env`. See [Phase 5 changes and verification](docs/PHASE5_CHANGES.md) for the checks actually run on this revision.
 
 **Do not run `npm run seed` against the shared Atlas database**: it replaces the team's data. Use a separate local/test database if seeding is necessary.
+
+## Phase 5 integration and reliability
+
+All three roles share one React router, one JWT login and one Express API. Browser sessions are checked with `/api/auth/me` on reload; API authorization also checks the current account role and active status on every request. Signing in clears the previous account from both browser stores. An expired session returns to login through the existing router, including hash routing.
+
+Technician lists and details show loading, failure and Retry states. Requests are cancelled when leaving the page and time out after 15 seconds. An action disables its buttons while saving, shows errors without discarding the report, and offers **Refresh report** after a failure. Start work and Mark as resolved remain usable in sequence. A timeout can occur after a write was saved; refresh before retrying it. Reports accepted concurrently can be claimed by only one technician; stale updates return 409. Reject records the technician's decision and leaves the report New for others.
+
+The health endpoint returns 503 when MongoDB is disconnected. Database startup failures do not print connection strings. Report changes remain saved if a notification cannot be delivered; that failure is logged by error type. Notifications are best effort, with no delivery retry queue in this phase.
+
+See [API request/response examples](docs/API.md) and [Phase 5 changes and verification](docs/PHASE5_CHANGES.md).
+
+## Phase 5 submission
+
+Use the team's existing GitHub repository and commit only work you have reviewed and can explain. Preserve existing contribution history. Submit the repository link and the course-required Phase 5 AI declaration PDF signed by every team member. Submit complete, unedited AI conversations and intermediate/final artifacts separately in the Phase 5 AI Evidence ZIP. Do not commit conversation logs or the evidence ZIP. The new `AI_USAGE.md` section records this assistance; the team must supply actual evidence, review and signatures. This source archive is not a signed declaration or a conversation export.

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { Report } from '../models/Report.js';
 import { User } from '../models/User.js';
 import { Building } from '../models/Building.js';
-import { notify } from '../models/Notification.js';
+import { notifyBestEffort as notify } from '../models/Notification.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { HttpError, checkDocument } from '../utils/httpError.js';
 import { validateReportInput, validateRatingInput } from '../utils/reporterValidation.js';
@@ -163,6 +163,12 @@ router.put('/:id', requireRole('Administrator'), async (req, res) => {
   const b = req.body || {};
   const fieldErrors = {};
 
+  for (const field of ['title', 'description', 'priority', 'status', 'technicianId']) {
+    if (field in b && typeof b[field] !== 'string' && !(field === 'technicianId' && b[field] === null)) {
+      throw new HttpError(400, 'Invalid report details.', { [field]: 'Enter a text value.' });
+    }
+  }
+
   const next = {
     title: b.title ?? report.title,
     description: b.description ?? report.description,
@@ -178,7 +184,7 @@ router.put('/:id', requireRole('Administrator'), async (req, res) => {
   if (next.technicianId) {
     technician = await User.findById(next.technicianId);
     if (!technician || technician.role !== 'Technician') fieldErrors.technicianId = 'Choose a technician.';
-    else if (technician.status !== 'Active' && next.technicianId !== report.technicianId) {
+    else if (technician.status !== 'Active' && (NEEDS_TECHNICIAN.includes(next.status) || next.technicianId !== report.technicianId)) {
       fieldErrors.technicianId = 'This technician is inactive. Choose an active technician.';
     }
   }
@@ -187,8 +193,8 @@ router.put('/:id', requireRole('Administrator'), async (req, res) => {
   }
 
   if (next.status !== report.status) {
-  report.resolvedAt = next.status === 'Resolved' ? new Date() : null;
-}
+    report.resolvedAt = next.status === 'Resolved' ? new Date() : null;
+  }
 
   Object.assign(report, next);
   Object.assign(fieldErrors, await checkDocument(report));
@@ -199,7 +205,12 @@ router.put('/:id', requireRole('Administrator'), async (req, res) => {
   report.activity.push({
     text: techChanged ? `Assigned to ${technician.firstName} ${technician.lastName} by ${admin}` : `Updated by ${admin}`,
   });
-  await report.save();
+  const saved = await Report.findOneAndUpdate(
+    { _id: report.id, updatedAt: before.updatedAt, status: before.status, technicianId: before.technicianId },
+    { $set: { ...next, resolvedAt: report.resolvedAt }, $push: { activity: report.activity.at(-1).toObject() } },
+    { returnDocument: 'after', runValidators: true }
+  );
+  if (!saved) throw new HttpError(409, 'Another user updated this report. Refresh and try again.');
 
   // Tell the reporter and the assigned technician what changed.
   const changes = [];
@@ -215,7 +226,7 @@ router.put('/:id', requireRole('Administrator'), async (req, res) => {
     );
   }
 
-  const after = await serialize(report);
+  const after = await serialize(saved);
   const notified = [
     after.reporterName && { name: after.reporterName, role: 'Reporter' },
     after.technicianName && { name: after.technicianName, role: 'Technician' },
@@ -229,21 +240,28 @@ router.post('/:id/accept', requireRole('Technician'), async (req, res) => {
   if (report.status !== 'New' || report.technicianId) {
     throw new HttpError(409, report.technicianId ? 'Report is already assigned to a technician.' : 'Only new reports can be accepted.');
   }
-  report.technicianId = req.user.id;
-  report.status = 'Assigned';
-  report.activity.push({ text: `Accepted by ${req.user.firstName} ${req.user.lastName}` });
-  await report.save();
-  await notify([report.reporterId], report.id, `${report.id} was accepted by a technician.`);
-  res.json(await serialize(report));
+  const updated = await Report.findOneAndUpdate(
+    { _id: report.id, status: 'New', technicianId: null },
+    { $set: { technicianId: req.user.id, status: 'Assigned' },
+      $push: { activity: { text: `Accepted by ${req.user.firstName} ${req.user.lastName}`, at: new Date() } } },
+    { returnDocument: 'after', runValidators: true }
+  );
+  if (!updated) throw new HttpError(409, 'Another user updated this report. Refresh and try again.');
+  await notify([updated.reporterId], updated.id, `${updated.id} was accepted by a technician.`);
+  res.json(await serialize(updated));
 });
 
 // POST /api/reports/:id/decline   (technician passes on an unassigned report)
 router.post('/:id/decline', requireRole('Technician'), async (req, res) => {
   const report = await findReport(req.params.id);
   if (report.status !== 'New' || report.technicianId) throw new HttpError(409, 'Only new, unassigned reports can be declined.');
-  report.activity.push({ text: `Declined by ${req.user.firstName} ${req.user.lastName}` });
-  await report.save();
-  res.json(await serialize(report));
+  const updated = await Report.findOneAndUpdate(
+    { _id: report.id, status: 'New', technicianId: null },
+    { $push: { activity: { text: `Declined by ${req.user.firstName} ${req.user.lastName}`, at: new Date() } } },
+    { returnDocument: 'after', runValidators: true }
+  );
+  if (!updated) throw new HttpError(409, 'Another user updated this report. Refresh and try again.');
+  res.json(await serialize(updated));
 });
 
 // POST /api/reports/:id/status  { status: 'In progress' | 'Resolved' }
@@ -255,19 +273,18 @@ router.post('/:id/status', requireRole('Technician'), async (req, res) => {
   const allowed = { Assigned: ['In progress', 'Resolved'], 'In progress': ['Resolved'] }[report.status] || [];
   if (!allowed.includes(status)) throw new HttpError(409, `A report that is ${report.status} can’t be set to ${status || 'that status'}.`);
 
-  if (status === 'Resolved') {
-  report.resolvedAt = new Date();
-}
-
-  report.status = status;
-  report.activity.push({ text: `${status === 'Resolved' ? 'Resolved' : 'Work started'} by ${req.user.firstName} ${req.user.lastName}` });
-  await report.save();
-  await notify(
-    [report.reporterId],
-    report.id,
-    status === 'Resolved' ? `${report.id} is resolved. You can now rate the repair.` : `${report.id} is now in progress.`
+  const updated = await Report.findOneAndUpdate(
+    { _id: report.id, technicianId: req.user.id, status: report.status },
+    { $set: { status, ...(status === 'Resolved' ? { resolvedAt: new Date() } : {}) },
+      $push: { activity: { text: `${status === 'Resolved' ? 'Resolved' : 'Work started'} by ${req.user.firstName} ${req.user.lastName}`, at: new Date() } } },
+    { returnDocument: 'after', runValidators: true }
   );
-  res.json(await serialize(report));
+  if (!updated) throw new HttpError(409, 'Another user updated this report. Refresh and try again.');
+  await notify(
+    [updated.reporterId], updated.id,
+    status === 'Resolved' ? `${updated.id} is resolved. You can now rate the repair.` : `${updated.id} is now in progress.`
+  );
+  res.json(await serialize(updated));
 });
 
 // POST /api/reports/:id/rate  { score: 0–10, comment? }   (reporter rates a resolved report once)
@@ -290,12 +307,7 @@ router.post('/:id/rate', requireRole('Reporter'), async (req, res) => {
     { returnDocument: 'after', runValidators: true }
   );
   if (!updated) throw new HttpError(409, 'The report is no longer available for rating. Refresh and try again.');
-  // A notification failure must not report a failed rating after it was saved.
-  try {
-    await notify([updated.technicianId], updated.id, `${updated.id} was rated ${score}/10 by the reporter.`);
-  } catch (error) {
-    console.error('Could not deliver rating notification:', error.name);
-  }
+  await notify([updated.technicianId], updated.id, `${updated.id} was rated ${score}/10 by the reporter.`);
   res.json(await serialize(updated));
 });
 

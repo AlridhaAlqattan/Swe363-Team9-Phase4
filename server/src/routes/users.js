@@ -14,7 +14,13 @@ const EDITABLE = ['firstName', 'lastName', 'email', 'phone', 'role', 'buildingId
 
 const pickEditable = (body = {}) => {
   const values = {};
-  for (const key of EDITABLE) if (key in body) values[key] = body[key];
+  for (const key of EDITABLE) {
+    if (!(key in body)) continue;
+    if (typeof body[key] !== 'string' && !(key === 'buildingId' && body[key] === null)) {
+      throw new HttpError(400, 'Invalid field value.', { [key]: 'Enter a text value.' });
+    }
+    values[key] = body[key];
+  }
   if (values.buildingId === '' || values.buildingId === 'all') values.buildingId = null;
   return values;
 };
@@ -22,6 +28,7 @@ const pickEditable = (body = {}) => {
 // At least 8 characters with a letter and a number.
 export function passwordProblem(password) {
   if (!password) return 'Enter a temporary password.';
+  if (password.length > 72) return 'Use at most 72 characters.';
   if (password.length < 8) return 'Use at least 8 characters.';
   if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Use at least one letter and one number.';
   return null;
@@ -48,7 +55,7 @@ router.get('/', async (_req, res) => {
 // POST /api/users   (admin adds an account with a temporary password)
 router.post('/', async (req, res) => {
   const values = pickEditable(req.body);
-  const password = String(req.body?.password || '');
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
   const user = new User({ ...values, _id: await nextUserId(), passwordHash: 'pending', registeredAt: new Date() });
 

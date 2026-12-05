@@ -1,20 +1,16 @@
 import ReportCard from "../components/ReportCard";
 import Sidebar from "../components/Sidebar";
 import "./Technician.css";
-import { useEffect, useState } from 'react';
+import { useRemoteData } from '../utils/useRemoteData.js';
+import ReportLoadState from '../components/ReportLoadState.jsx';
 import "./AssignedReports.css";
 import * as api from '../api/index.js';
 
+const loadAssignedReports = (signal) => api.getReports({ withPhotos: true, assignedToMe: true, signal });
+
 // Reports assigned to the signed-in technician that still need work.
 function AssignedReports() {
-    const [reports, setReports] = useState(null);
-    const [loadError, setLoadError] = useState("");
-
-    useEffect(() => {
-        api.getReports({ withPhotos: true, assignedToMe: true })
-            .then(setReports)
-            .catch((err) => setLoadError(err.message));
-    }, []);
+    const { data: reports, setData: setReports, loading, error, reload } = useRemoteData(loadAssignedReports);
 
     // Keep a report on screen after an action so its confirmation stays visible;
     // resolved ones drop off the next time the page loads.
@@ -34,13 +30,12 @@ function AssignedReports() {
                     { name: "View assigned reports", link: "/Technician/AssignedReports" }
                 ]} />
                 <div id="assignedReportsContainer">
-                {loadError && <p role="alert" style={{color:"#b83a35"}}>{loadError}</p>}
-                {!reports && !loadError && <p>Loading your reports…</p>}
-                {reports && !active.length && (
+                <ReportLoadState loading={loading} error={error} reload={reload} label="Loading your reports…" />
+                {!loading && !error && reports && !active.length && (
                     <p style={{fontWeight:"bold"}}>No reports are assigned to you right now. Check pending reports to accept one.</p>
                 )}
-                {active.map((report) => (
-                    <ReportCard key={report.id} report={report} onUpdated={handleUpdated} />
+                {!loading && !error && active.map((report) => (
+                    <ReportCard key={report.id} report={report} onUpdated={handleUpdated} onRefresh={reload} />
                 ))}
                 </div>
 
