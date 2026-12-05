@@ -71,13 +71,13 @@ The Node.js versions above match the engine requirements declared by the Vite an
 1. Clone the repository:
 
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/AlridhaAlqattan/Swe363-Team9-Phase4
    ```
 
 2. Open the project folder:
 
    ```bash
-   cd <repository-folder>
+   cd Swe363-Team9-Phase4
    ```
 
 3. Install the dependencies:
