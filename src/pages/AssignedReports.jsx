@@ -23,7 +23,6 @@ function AssignedReports() {
     const handleUpdated = updated => {
         setReports((list) => list.map((r) => (r.id === updated.id ? { ...updated, photo: r.photo, justUpdated: true } : r)));
     }
-
     return (
         <div id="TechContainer" >
             <p id="TechHeader">Technician Workspace</p>

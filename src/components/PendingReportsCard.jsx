@@ -24,7 +24,7 @@ function PendingReportsCard() {
             .catch((err) => setLoadError(err.message));
     }, []);
 
-    const filteredReports = (reports || []).filter((report) => {
+    const filteredReports = reports.filter((report) => {
         const searchMatch = report.title.toLowerCase().includes(search.toLowerCase()) || report.id.toLowerCase().includes(search.toLowerCase());
         const priorityMatch = priority === "All" || report.priority === priority;
         const statusMatch = status === "All" || report.status === status;
@@ -55,9 +55,9 @@ function PendingReportsCard() {
     const handleUpdated = updated => {
         setReports((list) => list.map((r) => (r.id === updated.id ? updated : r)));
     }
-
-    return (
-        <div id="pendingReportsContainer">
+       
+return (
+    <div id="pendingReportsContainer">
 
         <Card style={{width:"80%", borderRadius:"20px"}}>
             {(showReport) ? (
@@ -127,6 +127,7 @@ function PendingReportsCard() {
                         </Card>
         </div>
     )
+
 }
 
 export default PendingReportsCard;
