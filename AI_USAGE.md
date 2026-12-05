@@ -1,6 +1,6 @@
 # AI usage
 
-## Existing record — preserved from the submitted project
+## Existing record
 
 <!-- Draft. Check it against the course's AI policy and fill in your own details before submitting. -->
 
@@ -54,12 +54,4 @@
 - "Write the README for this project."
 - "Write the AI usage file for this project."
 
-## Phase 5 – Back-End
 
-The existing record above is preserved, including earlier backend work. This entry records the current integration session; it does not claim that other team members have reviewed or signed it.
-
-| ID | Member | Tool (model) | Date(s) | Purpose | Part of deliverable affected | What changed and verification | Evidence file |
-|---|---|---|---|---|---|---|---|
-| C05 | Alridha Alqattan | ChatGPT (GPT-6 / Codex) | 2026-12-05 | Integrate the existing components, verify authentication, handle technician backend failures, clean duplicate scaffolding, and update Phase 5 documentation. | Shared session/API code; technician pages/cards; Express validation, report actions and configuration; tests; README and docs. | Preserved the team's role pages and CSS; fixed initial loading crash, detail retry, stale sessions and action progression; added atomic technician updates and safe seeding. Actual check results are listed in `docs/PHASE5_CHANGES.md`. Team review and explanation remain the members' responsibility. | `/conversations/[C05]_[Alridha]_[ChatGPT]_[Phase5Integration].txt` (export the complete conversation separately; not included in the repository) |
-
-Retain the original input archive and the delivered Phase 5 archive as intermediate/final artifacts in the separate Blackboard evidence submission. Use the next unused conversation ID if C05 is already allocated in the team's declaration, and update the evidence filename consistently. Do not use this table as a substitute for full unedited evidence. Every team member must complete and sign their own declaration; no signatures or declarations for absent members have been fabricated.
