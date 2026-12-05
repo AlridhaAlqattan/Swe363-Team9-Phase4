@@ -5,11 +5,16 @@ import { FaClock, FaCheck, FaCheckCircle, FaTools } from 'react-icons/fa';
 import ReportCard from './ReportCard';
 import { priorityBadge } from './priorityBadge.jsx';
 import * as api from '../api/index.js';
+import { Link } from 'react-router-dom';
+import { FaClock, FaCheck, FaCheckCircle } from 'react-icons/fa';
+import ReportCard from './ReportCard';
+import {useAuth} from '../context/auth.js';
 
 // All reports from the database. Technicians can open one and accept it.
 function PendingReportsCard() {
     const [reports, setReports] = useState(null);
     const [loadError, setLoadError] = useState("");
+    const [reports, setReports] = useState([]);
 
     const [showReport, setShowReport] = useState(false);
     const [selectedReport, setSelectedReport] = useState(null);
@@ -25,6 +30,31 @@ function PendingReportsCard() {
     }, []);
 
     const filteredReports = (reports || []).filter((report) => {
+    const {user} = useAuth();
+    const techId = user.id;
+
+    const [error, setError] = useState(null);
+
+    useEffect(() => {
+        async function fetchReports() {
+            try {
+                const response = await fetch("http://localhost:5000/Technician/PendingReports");
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch reports");
+                }
+
+                const data = await response.json();
+                setReports(data);
+            }
+
+            catch (err) { setError("Failed to fetch reports") }
+        }
+
+        fetchReports();
+    }, [])
+
+    const filteredReports = reports.filter((report) => {
         const searchMatch = report.title.toLowerCase().includes(search.toLowerCase()) || report.id.toLowerCase().includes(search.toLowerCase());
         const priorityMatch = priority === "All" || report.priority === priority;
         const statusMatch = status === "All" || report.status === status;
@@ -55,9 +85,23 @@ function PendingReportsCard() {
     const handleUpdated = updated => {
         setReports((list) => list.map((r) => (r.id === updated.id ? updated : r)));
     }
+        if (status == "New") {return <Badge bg="secondary"><FaClock />New</Badge>}
+        else if (status === "In progress") {return <Badge bg="warning">In Progress</Badge>}
+        else if (status === "Assigned") { return <Badge bg="info" ><FaCheck />Assigned</Badge> }
+    }
 
-    return (
-        <div id="pendingReportsContainer">
+
+const handleView = report => {
+    setSelectedReport(report);
+    setShowReport(true);
+}
+const handleBack = () => {
+    setShowReport(false);
+    setSelectedReport(null);
+}
+
+return (
+    <div id="pendingReportsContainer">
 
         <Card style={{width:"80%", borderRadius:"20px"}}>
             {(showReport) ? (
@@ -127,6 +171,70 @@ function PendingReportsCard() {
                         </Card>
         </div>
     )
+
+
+        <Card style={{ width: "80%", borderRadius: "20px" }}>
+            {(showReport) ? (
+                <>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "baseline", justifyContent: "left" }}>
+                        <Button variant="link" style={{ textDecoration: "none", color: "green", fontWeight: "bold", margin: "1rem" }} onClick={handleBack} >← Back</Button>
+                    </div>
+                    <ReportCard style={{ width: "100%" }}
+                        {...selectedReport}
+                    />
+                </>
+            ) : (
+                <>
+
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "1rem", gap: "1rem" }}>
+                        <Form.Control placeholder="Search by report name of ID" value={search} onChange={(e) => setSearch(e.target.value)} />
+                        <Form.Select value={priority} onChange={(e) => setPriority(e.target.value)}>
+                            <option value="All">All</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Low">Low</option>
+                        </Form.Select>
+                        <Form.Select value={status} onChange={(e) => setStatus(e.target.value)}>
+                            <option value="All">All</option>
+                            <option value="New">New</option>
+                            <option value="Assigned">Assigned</option>
+                            <option value="In progress">In Progress</option>
+                        </Form.Select>
+                    </div>
+                    <Table>
+
+                        <thead>
+                            <tr>
+                                <th>Report</th>
+                                <th>Priority</th>
+                                <th>Reporter</th>
+                                <th>Building</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {filteredReports.map((report) => (
+                                <tr>
+                                    <td><span style={{ opacity: 0.6, fontStyle: "italic" }}>{report._id}</span><p>{report.title}</p></td>
+                                    <td>{priorityBadge(report.priority)}</td>
+                                    <td>{report.reporterId}</td>
+                                    <td>{report.location}</td>
+                                    <td>{statusBadge(report.status)}</td>
+                                    <td>{<Button variant="link" style={{ textDecoration: "none", color: "green", fontWeight: "bold" }}
+                                        onClick={() => handleView(report)}
+                                    >View →</Button>
+                                    }</td>
+                                </tr>
+                            ))}
+                        </tbody>
+
+                    </Table>
+                    <div style={{ fontWeight: "bold", padding: "0.5rem" }}>Showing {filteredReports.length} of {reports.length} </div>
+                </>)}
+        </Card>
+    </div>
+)
 }
 
 export default PendingReportsCard;
