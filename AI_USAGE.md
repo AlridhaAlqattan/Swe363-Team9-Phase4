@@ -1,6 +1,6 @@
 # AI usage
 
-## Existing record — preserved from the submitted project
+## Existing record
 
 <!-- Draft. Check it against the course's AI policy and fill in your own details before submitting. -->
 
