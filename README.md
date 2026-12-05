@@ -485,16 +485,3 @@ From the repository root, run `node --test tests/reporter.unit.test.mjs` (no dep
 
 **Do not run `npm run seed` against the shared Atlas database**: it replaces the team's data. Use a separate local/test database if seeding is necessary.
 
-## Phase 5 integration and reliability
-
-All three roles share one React router, one JWT login and one Express API. Browser sessions are checked with `/api/auth/me` on reload; API authorization also checks the current account role and active status on every request. Signing in clears the previous account from both browser stores. An expired session returns to login through the existing router, including hash routing.
-
-Technician lists and details show loading, failure and Retry states. Requests are cancelled when leaving the page and time out after 15 seconds. An action disables its buttons while saving, shows errors without discarding the report, and offers **Refresh report** after a failure. Start work and Mark as resolved remain usable in sequence. A timeout can occur after a write was saved; refresh before retrying it. Reports accepted concurrently can be claimed by only one technician; stale updates return 409. Reject records the technician's decision and leaves the report New for others.
-
-The health endpoint returns 503 when MongoDB is disconnected. Database startup failures do not print connection strings. Report changes remain saved if a notification cannot be delivered; that failure is logged by error type. Notifications are best effort, with no delivery retry queue in this phase.
-
-See [API request/response examples](docs/API.md) and [Phase 5 changes and verification](docs/PHASE5_CHANGES.md).
-
-## Phase 5 submission
-
-Use the team's existing GitHub repository and commit only work you have reviewed and can explain. Preserve existing contribution history. Submit the repository link and the course-required Phase 5 AI declaration PDF signed by every team member. Submit complete, unedited AI conversations and intermediate/final artifacts separately in the Phase 5 AI Evidence ZIP. Do not commit conversation logs or the evidence ZIP. The new `AI_USAGE.md` section records this assistance; the team must supply actual evidence, review and signatures. This source archive is not a signed declaration or a conversation export.
