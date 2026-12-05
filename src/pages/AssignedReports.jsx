@@ -2,7 +2,6 @@ import ReportCard from "../components/ReportCard";
 import Sidebar from "../components/Sidebar";
 import "./Technician.css";
 import { useEffect, useState } from 'react';
-import { useEffect,useState } from 'react';
 import "./AssignedReports.css";
 import * as api from '../api/index.js';
 
@@ -24,23 +23,6 @@ function AssignedReports() {
     const handleUpdated = updated => {
         setReports((list) => list.map((r) => (r.id === updated.id ? { ...updated, photo: r.photo, justUpdated: true } : r)));
     }
-function AssignedReports() {
-        const [reports,setReports] = useState([]);
-
-        useEffect(() => {
-            async function fetchReports() {
-                try{
-                    const response = await fetch(`http://localhost:5000/Technician/AssignedReports/${techId}`)
-                    if (!response.ok) {
-                        throw new Error("Failed to fetch reports")
-                    }
-                    const data = await response.json();
-                    setReports(data);                
-                }
-                catch (error) {throw new Error("Failed to fetch reports")}
-            }
-            fetchReports();
-        },[])
 
     return (
         <div id="TechContainer" >
