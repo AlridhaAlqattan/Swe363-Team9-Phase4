@@ -49,11 +49,13 @@ const reportSchema = new mongoose.Schema(
     },
     activity: { type: [activitySchema], default: [] },
     rating: { type: ratingSchema, default: null },
+    resolvedAt: { type: Date, default: null },
     submittedAt: { type: Date, default: Date.now },
   },
   { timestamps: true }
 );
 
+reportSchema.index({ submittedAt: 1 });
 reportSchema.index({ reporterId: 1, submittedAt: -1 });
 reportSchema.index({ technicianId: 1, status: 1 });
 reportSchema.index({ buildingId: 1, status: 1 });

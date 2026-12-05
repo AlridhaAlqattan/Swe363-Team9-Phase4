@@ -5,12 +5,11 @@
 //
 //   Users, buildings, reports, notifications and sign-in
 //       → the Express + MongoDB server in /server
-//   Statistics → still sample numbers (src/data/mockData.js)
+//   Administrator statistics → monthly report summaries from the same server
 //
 // In development, Vite forwards every /api request to the server
 // (see vite.config.js), so the server must be running: `npm run server`.
 // ---------------------------------------------------------------------------
-import { sampleStatistics } from '../data/mockData.js';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 const TOKEN_KEY = 'kfupm-admin-token';
@@ -248,16 +247,7 @@ export async function markAllNotificationsRead() {
   await request('/api/notifications/read-all', { method: 'POST' });
 }
 
-// ---- statistics (sample data) ----------------------------------------------
-const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
-
-// GET /api/statistics?month=2026-09   (not built yet: sample numbers)
-export async function getStatistics(month) {
-  await wait();
-  return JSON.parse(JSON.stringify(sampleStatistics[month]));
+// ---- administrator statistics ----------------------------------------------
+export function getStatistics(month) {
+  return request(`/api/statistics?month=${enc(month)}`);
 }
-
-export const statisticMonths = Object.keys(sampleStatistics)
-  .sort()
-  .reverse()
-  .map((key) => ({ key, label: sampleStatistics[key].label }));

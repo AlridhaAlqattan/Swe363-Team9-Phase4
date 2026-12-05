@@ -8,7 +8,7 @@ KFUPM Building Maintenance is a React front-end for managing building maintenanc
 
 Administrators can manage registered accounts and buildings, review maintenance reports, assign technicians, update report information, and view system statistics. Technicians can view pending reports and review reports assigned to them. Reporter can send new reports and view his old reports.
 
-Users, buildings, maintenance reports and notifications are stored in **MongoDB** through an Express API in `server/`. Every role signs in against that database, and all three roles work on the same reports: a reporter submits one, an administrator assigns it, a technician resolves it, and the reporter rates it. Only the Statistics page still shows sample numbers.
+Users, buildings, maintenance reports and notifications are stored in **MongoDB** through an Express API in `server/`. Every role signs in against that database, and all three roles work on the same reports: a reporter submits one, an administrator assigns it, a technician resolves it, and the reporter rates it. The administrator Statistics page calculates monthly report totals, repair times, and technician workload from reports and technician accounts stored in MongoDB.
 
 ## Main functionality
 
@@ -17,7 +17,7 @@ Users, buildings, maintenance reports and notifications are stored in **MongoDB*
 - Add, edit and remove user accounts (stored in MongoDB). New users get a temporary password set by the administrator.
 - View, add, edit, and remove buildings, subject to linked-report restrictions.
 - Review maintenance reports, change report details and priorities, assign technicians, and resolve reports.
-- View sample system statistics and technician workload (the statistics are not calculated from the database yet).
+- Choose a month to view how many reports were submitted, how many are currently open or resolved, the average recorded repair time, and each technician’s workload for those reports.
 
 ### Technician workspace
 
@@ -50,7 +50,7 @@ The reporter workspace has its own layout. It does not use the Administrator and
 
 - The login screen includes a role selector for Administrator, Technician, and Reporter.
 - all login routes use the same login component; each route opens with its corresponding role selected.
-- After a successful mock login, each role go to its specific page.
+- After a successful database-backed login, administrators go to User Management, technicians go to Pending Reports, and reporters go to New Report.
 - there are restrictions to each workspace to login.
 - Reporter sign-out clears the shared login state and returns.
 - Administrator and Technician share a layout, while reporter have its own.
@@ -110,7 +110,7 @@ The Node.js versions above match the engine requirements declared by the Vite an
 
    Copy `server/.env.example` to `server/.env` (`Copy-Item server/.env.example server/.env` on Windows, `cp server/.env.example server/.env` on macOS/Linux). Then set `MONGODB_URI` to your database and `JWT_SECRET` to a long random string.
 
-6. Fill the database with the demo users and buildings. This **replaces** all users and buildings already in the database:
+6. **For a fresh demo database only**, run the command below to load the demo records. It replaces all users, buildings, reports, and notifications in the configured database. **Skip this step when connecting to the team’s existing database.**
 
    ```bash
    npm run seed
@@ -155,7 +155,7 @@ These are demonstration credentials only. They must not be used as real producti
 3. Open **User Management** to review registered accounts or edit a user.
 4. Open **Building Management** to review the building register or add a building.
 5. Open **Reports Management** to inspect a report, update its priority or status, and assign a technician.
-6. Open **Statistics** to view the illustrative system metrics.
+6. Open **Statistics** and select a month. Review the current status, repair times, and technician workload for reports submitted during that month.
 
 ### Technician workflow example
 
@@ -302,6 +302,44 @@ The API stores **users**, **buildings**, **reports** and **notifications** in Mo
 | `POST` | `/api/notifications/:id/read` | Signed in | Mark one notification as read |
 | `POST` | `/api/notifications/read-all` | Signed in | Mark all as read |
 | `GET` | `/api/health` | Anyone | Shows whether the API is connected to the database |
+| `GET` | `/api/statistics?month=YYYY-MM` | Administrator | Monthly report intake, current statuses, technician workload, and recorded resolution times |
+
+### Administrator statistics
+
+Open **Statistics** and choose a submission month. The dashboard and CSV use
+the same Express endpoint. The server connects through `MONGODB_URI` in
+`server/.env`.
+
+Example request:
+
+```http
+GET /api/statistics?month=2026-12
+Authorization: Bearer <admin-token>
+```
+
+Example successful response, showing selected fields:
+
+```json
+{
+  "month": "2026-12",
+  "received": 3,
+  "resolved": 1,
+  "open": 2,
+  "unassignedOpen": 1,
+  "timed": 1,
+  "meanResolutionDays": 1.5
+}
+```
+
+Reports are grouped by submission month in Riyadh time. Status and assignment
+reflect their current values. A report submitted in November and resolved in
+December appears under November. Older reports without a recorded completion
+time still count as resolved. The repair-time average uses reports with a known
+completion time.
+
+An empty month returns 200 with zero counts. An invalid or missing month returns
+400. A missing or expired session returns 401. A signed-in user with another
+role receives 403.
 
 Rules the server enforces:
 
@@ -435,10 +473,10 @@ Swe363-Team9-Phase4-Merged/
 ├── server/                  ← Express + MongoDB API
 │   ├── src/
 │   │   ├── models/          User.js, Building.js, Report.js, Notification.js (Mongoose schemas)
-│   │   ├── routes/          auth.js, users.js, buildings.js, reports.js, notifications.js
+│   │   ├── routes/          auth.js, users.js, buildings.js, reports.js, notifications.js, statistics.js
 │   │   ├── middleware/      auth.js (JWT check, role check)
 │   │   ├── seed/            seed.js, seedData.js (demo users, buildings, reports, notifications)
-│   │   ├── utils/           buildingNumber.js, httpError.js, reportCounts.js
+│   │   ├── utils/           buildingNumber.js, httpError.js, reportCounts.js, statistics.js
 │   │   ├── app.js           Express app, routes, error handling
 │   │   ├── config.js        reads server/.env
 │   │   ├── constants.js     roles, statuses, categories
@@ -461,9 +499,9 @@ Swe363-Team9-Phase4-Merged/
 - `src/pages/` contains the full-page administrator and technician screens.
 - `src/components/` contains reusable layout elements, access guards, icons, UI elements, and technician report cards.
 - `src/context/` contains the shared authentication context and hook.
-- `src/api/` contains the data access layer used by all three workspaces. Everything calls the Express API except the Statistics page, which still uses sample numbers.
+- `src/api/` contains the functions all three workspaces use to call the Express API. The administrator Statistics page calls `getStatistics(month)` to retrieve monthly figures from `GET /api/statistics?month=YYYY-MM`.
 - `server/` contains the Express + MongoDB API for users, buildings and sign-in.
-- `src/data/` contains the fixed option lists (roles, statuses, categories, priorities) and the sample statistics.
+- `src/data/` contains the fixed option lists used by the interface, including roles, statuses, categories, and priorities.
 - `src/assets/` contains images imported by React components.
 - `src/utils/` contains formatting and notification helpers.
 - `public/` contains static assets served directly by Vite.

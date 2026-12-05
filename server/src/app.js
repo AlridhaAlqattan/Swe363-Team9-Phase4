@@ -8,6 +8,7 @@ import buildingRoutes from './routes/buildings.js';
 import reportRoutes from './routes/reports.js';
 import notificationRoutes from './routes/notifications.js';
 import { HttpError, validationFieldErrors } from './utils/httpError.js';
+import statisticsRoutes from './routes/statistics.js';
 
 export const app = express();
 
@@ -23,6 +24,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/buildings', buildingRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/statistics', statisticsRoutes);
 app.use('/api/notifications', notificationRoutes);
 
 app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found')));

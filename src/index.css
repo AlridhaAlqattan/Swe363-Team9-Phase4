@@ -1211,7 +1211,7 @@ code {
   position: relative;
   padding-right: 8px;
 }
-.date-select select {
+.date-select input {
   appearance: none;
   border: 0;
   background: transparent;

@@ -186,6 +186,10 @@ router.put('/:id', requireRole('Administrator'), async (req, res) => {
     fieldErrors.technicianId = `Choose an active technician for ${next.status} status.`;
   }
 
+  if (next.status !== report.status) {
+  report.resolvedAt = next.status === 'Resolved' ? new Date() : null;
+}
+
   Object.assign(report, next);
   Object.assign(fieldErrors, await checkDocument(report));
   if (Object.keys(fieldErrors).length) throw new HttpError(400, fieldsMessage(fieldErrors), fieldErrors);
@@ -250,6 +254,10 @@ router.post('/:id/status', requireRole('Technician'), async (req, res) => {
   const status = req.body?.status;
   const allowed = { Assigned: ['In progress', 'Resolved'], 'In progress': ['Resolved'] }[report.status] || [];
   if (!allowed.includes(status)) throw new HttpError(409, `A report that is ${report.status} can’t be set to ${status || 'that status'}.`);
+
+  if (status === 'Resolved') {
+  report.resolvedAt = new Date();
+}
 
   report.status = status;
   report.activity.push({ text: `${status === 'Resolved' ? 'Resolved' : 'Work started'} by ${req.user.firstName} ${req.user.lastName}` });

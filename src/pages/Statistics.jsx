@@ -1,7 +1,19 @@
 import { useEffect, useState } from 'react';
 import * as api from '../api/index.js';
-import { ArrowDownIcon, ArrowUpIcon, CalendarIcon, CheckIcon, CircleIcon, DownloadIcon, InfoIcon, MinusIcon } from '../components/Icons.jsx';
-import { Loading, PageHeader, Panel, StatCard } from '../components/ui.jsx';
+import {
+  CalendarIcon,
+  CheckIcon,
+  CircleIcon,
+  DownloadIcon,
+  MinusIcon,
+} from '../components/Icons.jsx';
+import {
+  LoadError,
+  Loading,
+  PageHeader,
+  Panel,
+  StatCard,
+} from '../components/ui.jsx';
 import { downloadCsv } from '../utils/format.js';
 
 const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
@@ -9,7 +21,11 @@ const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
 // ---- Grouped bar chart (received vs resolved per week) ---------------------
 function VolumeChart({ data }) {
   const W = 680, H = 230, padL = 36, padB = 34, padT = 20;
-  const max = 40;
+  const highestCount = Math.max(
+  ...data.map((week) => Math.max(week.received, week.resolved))
+  );
+  const step = Math.max(1, Math.ceil(highestCount / 4));
+  const max = step * 4;
   const plotH = H - padB - padT;
   const groupW = (W - padL) / data.length;
   const barW = Math.min(32, groupW / 4);
@@ -17,7 +33,7 @@ function VolumeChart({ data }) {
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="Received and resolved reports by week">
-      {[0, 10, 20, 30, 40].map((t) => (
+      {[0, step, step * 2, step * 3, max].map((t) => (
         <g key={t}>
           <line x1={padL} x2={W} y1={y(t)} y2={y(t)} className="chart__grid" />
           <text x={padL - 10} y={y(t) + 4} className="chart__axis" textAnchor="end">
@@ -47,30 +63,58 @@ function VolumeChart({ data }) {
 
 // ---- Line chart (weekly mean resolution time) ------------------------------
 function ResolutionChart({ data }) {
-  const W = 680, H = 160, padL = 40, padR = 40, padB = 28, padT = 22;
-  const min = 2, max = 5;
+  const W = 680, H = 160;
+  const padL = 40, padR = 40, padB = 28, padT = 22;
+  const max = Math.max(1, ...data.filter((days) => days !== null));
   const plotH = H - padB - padT;
+
   const x = (i) => padL + ((W - padL - padR) / (data.length - 1)) * i;
-  const y = (v) => padT + plotH - ((Math.max(min, v) - min) / (max - min)) * plotH;
-  const points = data.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+  const y = (days) => padT + plotH - (days / max) * plotH;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="Weekly mean resolution time in days">
-      {[2, 3, 4, 5].map((t) => (
-        <g key={t}>
-          <line x1={padL} x2={W - 10} y1={y(t)} y2={y(t)} className="chart__grid" />
-          <text x={padL - 12} y={y(t) + 4} className="chart__axis" textAnchor="end">
-            {t}d
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      className="chart"
+      role="img"
+      aria-label="Weekly mean resolution time in days"
+    >
+      {[0, max / 2, max].map((tick) => (
+        <g key={tick}>
+          <line
+            x1={padL} x2={W - 10}
+            y1={y(tick)} y2={y(tick)}
+            className="chart__grid"
+          />
+          <text
+            x={padL - 12} y={y(tick) + 4}
+            className="chart__axis" textAnchor="end"
+          >
+            {Number(tick.toFixed(2))}d
           </text>
         </g>
       ))}
-      <polyline points={points} className="chart__line" />
-      {data.map((v, i) => (
+
+      {data.map((days, i) => (
         <g key={i}>
-          <circle cx={x(i)} cy={y(v)} r="3.5" className="chart__dot" />
-          <text x={x(i)} y={y(v) - 10} textAnchor="middle" className="chart__value">
-            {v.toFixed(1)}d
-          </text>
+          {days !== null && (
+            <>
+              {i > 0 && data[i - 1] !== null && (
+                <line
+                  x1={x(i - 1)} y1={y(data[i - 1])}
+                  x2={x(i)} y2={y(days)}
+                  className="chart__line"
+                />
+              )}
+              <circle cx={x(i)} cy={y(days)} r="3.5" className="chart__dot" />
+              <text
+                x={x(i)} y={y(days) - 10}
+                textAnchor="middle" className="chart__value"
+              >
+                {days.toFixed(1)}d
+              </text>
+            </>
+          )}
+
           <text x={x(i)} y={H - 6} textAnchor="middle" className="chart__axis">
             Week {i + 1}
           </text>
@@ -105,25 +149,45 @@ function Distribution({ items, total }) {
 }
 
 export default function Statistics() {
-  const [month, setMonth] = useState(api.statisticMonths[0].key);
-  const [stats, setStats] = useState(null);
+  const [month, setMonth] = useState(() => {
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone: 'Asia/Riyadh',
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(new Date());
 
-  useEffect(() => {
-    let cancelled = false;
-    api.getStatistics(month).then((data) => !cancelled && setStats({ month, data }));
-    return () => {
-      cancelled = true;
-    };
+  const year = parts.find((part) => part.type === 'year').value;
+  const monthNumber = parts.find((part) => part.type === 'month').value;
+  return `${year}-${monthNumber}`;
+});
+
+const [stats, setStats] = useState(null);
+
+useEffect(() => {
+  let cancelled = false;
+
+  api.getStatistics(month)
+    .then((data) => {
+      if (!cancelled) setStats({ month, data });
+    })
+    .catch((error) => {
+      if (!cancelled) setStats({ month, error: error.message });
+    });
+
+  return () => {
+    cancelled = true;
+  };
   }, [month]);
 
   if (stats?.month !== month) return <Loading />;
+  if (stats.error) return <LoadError message={stats.error} />;
 
   const s = stats.data;
   const totalPriority = Object.values(s.priority).reduce((a, b) => a + b, 0);
   const totalStatus = Object.values(s.status).reduce((a, b) => a + b, 0);
   const maxOpen = Math.max(15, ...s.technicians.map((t) => t.open));
   const totalOpenAssigned = s.technicians.reduce((a, t) => a + t.open, 0);
-  const avgRes = s.resolutionWeekly.reduce((a, b) => a + b, 0) / s.resolutionWeekly.length;
+  
 
   function exportSummary() {
     downloadCsv(`kfupm-statistics-${month}.csv`, [
@@ -131,8 +195,9 @@ export default function Statistics() {
       ['Period', s.label],
       ['Reports received', s.received],
       ['Reports resolved', s.resolved],
-      ['Mean resolution time (days)', s.meanResolutionDays],
-      ['Open at month end', s.openAtMonthEnd],
+      ['Mean resolution time (days)', s.meanResolutionDays ?? ''],
+      ['Reports with recorded resolution time', s.timed],
+      ['Currently open from selected intake', s.open],
       [],
       ['Week', 'Received', 'Resolved'],
       ...s.weeklyVolume.map((w) => [w.label, w.received, w.resolved]),
@@ -143,7 +208,7 @@ export default function Statistics() {
       ['Status', 'Reports'],
       ...Object.entries(s.status),
       [],
-      ['Technician', 'Open workload', `Resolved in ${s.monthName}`, 'Availability'],
+      ['Technician', 'Open workload', 'Resolved from selected intake', 'Availability'],
       ...s.technicians.map((t) => [t.name, t.open, t.resolved, t.availability]),
     ]);
   }
@@ -157,13 +222,17 @@ export default function Statistics() {
           <>
             <label className="btn btn--secondary date-select">
               <CalendarIcon size={16} />
-              <select value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Reporting period">
-                {api.statisticMonths.map((m) => (
-                  <option key={m.key} value={m.key}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
+              <input
+                type="month"
+                value={month}
+                aria-label="Reporting period"
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(value)) {
+                    setMonth(value);
+                  }
+                }}
+              />
             </label>
             <button className="btn btn--secondary" onClick={exportSummary}>
               <DownloadIcon size={16} /> Export summary
@@ -172,13 +241,9 @@ export default function Statistics() {
         }
       />
 
-      <div className="banner-info">
-        <InfoIcon size={16} />
-        <span>
-          Illustrative statistics · Sample data for {s.monthName} 2026, not live system performance.
-        </span>
-        <strong>Monthly view</strong>
-      </div>
+      <p className="muted small">
+        Reports submitted in {s.label} · Current status and assignment · Riyadh time
+      </p>
 
       <div className="stats-grid stats-grid--4">
         <StatCard
@@ -186,22 +251,35 @@ export default function Statistics() {
           value={s.received}
           hint={`${s.monthName} intake · ${s.receivedDelta >= 0 ? '+' : ''}${s.receivedDelta} vs ${s.prevMonthName}`}
         />
-        <StatCard label="Reports resolved" value={s.resolved} hint={`${((s.resolved / s.received) * 100).toFixed(1)}% of ${s.monthName} intake`} />
         <StatCard
-          label="Mean resolution time"
-          value={`${s.meanResolutionDays} days`}
+          label="Reports resolved"
+          value={s.resolved}
           hint={
-            <>
-              {s.meanResolutionDelta < 0 ? <ArrowDownIcon size={12} /> : <ArrowUpIcon size={12} />} {Math.abs(s.meanResolutionDelta)} days vs{' '}
-              {s.prevMonthName}
-            </>
+            s.received
+            ? `${pct(s.resolved, s.received)}% of ${s.monthName} intake`
+            : 'No submissions this month'
           }
         />
-        <StatCard label="Open at month end" value={s.openAtMonthEnd} hint={`${s.openNew} new · ${s.openWithTechnicians} with technicians`} />
+
+        <StatCard
+          label="Mean resolution time"
+          value={s.meanResolutionDays === null ? '—' : `${s.meanResolutionDays} days`}
+          hint={
+            s.meanResolutionDelta === null
+            ? `${s.timed} with a recorded duration`
+            : `${s.meanResolutionDelta > 0 ? '+' : ''}${s.meanResolutionDelta} days vs ${s.prevMonthName}`
+          }
+        />
+
+        <StatCard
+          label="Currently open"
+          value={s.open}
+          hint={`${s.unassignedOpen} unassigned · ${s.open - s.unassignedOpen} with technicians`}
+        />
       </div>
 
       <div className="charts-grid">
-        <Panel title="Report volume" subtitle={`Received and resolved reports by week · ${s.monthName} intake`}>
+        <Panel title="Report volume" subtitle={`Received and currently resolved by submission week · ${s.monthName} intake`}>
           <div className="legend">
             <span>
               <i className="legend__swatch" /> Received · {s.received}
@@ -225,12 +303,12 @@ export default function Statistics() {
           />
         </Panel>
 
-        <Panel title="Resolution time" subtitle={`Weekly mean · Resolved ${s.monthName} reports`}>
+        <Panel title="Resolution time" subtitle={`Mean duration by submission week · ${s.monthName}`}>
           <ResolutionChart data={s.resolutionWeekly} />
-          <p className="muted small">Mean time from submission to resolution · Monthly average: {avgRes.toFixed(1)} days</p>
+          <p className="muted small">{s.timed} of {s.resolved} resolved reports have a recorded completion time.</p>
         </Panel>
 
-        <Panel title="Status distribution" subtitle={`${s.monthName} intake · At month end`}>
+        <Panel title="Status distribution" 	subtitle={`${s.monthName} intake · Current status`}>
           <Distribution
             total={totalStatus}
             items={[
@@ -246,7 +324,7 @@ export default function Statistics() {
       <section className="card table-card">
         <header className="panel__head">
           <h2>Technician workload</h2>
-          <p>Assigned and in-progress reports at month end · Resolved reports from {s.monthName} intake</p>
+          <p>Current assignments among reports submitted in {s.monthName}</p>
         </header>
         <div className="table-wrap">
           <table className="table">
@@ -254,13 +332,13 @@ export default function Statistics() {
               <tr>
                 <th>Technician</th>
                 <th>Open workload · {totalOpenAssigned} assigned reports</th>
-                <th>Resolved in {s.monthName}</th>
+                <th>Resolved from {s.monthName} intake</th>
                 <th>Availability</th>
               </tr>
             </thead>
             <tbody>
               {s.technicians.map((t) => (
-                <tr key={t.name}>
+                <tr key={t.id}>
                   <td>
                     <strong>{t.name}</strong>
                   </td>
@@ -287,7 +365,8 @@ export default function Statistics() {
       </section>
 
       <p className="page-footnote">
-        Definitions: Open = New + Assigned + In progress. Resolution rate = resolved ÷ received. Workload excludes {s.openNew} unassigned reports. All figures are illustrative.
+        Open reports include New, Assigned, and In progress. Technician workload
+        excludes the {s.unassignedOpen} open reports awaiting assignment.
       </p>
     </>
   );
