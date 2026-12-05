@@ -9,6 +9,7 @@ import RequireReporter from './components/RequireReporter.jsx';
 import Login from './pages/Login.jsx';
 import Users from './pages/Users.jsx';
 import EditUser from './pages/EditUser.jsx';
+import AddUser from './pages/AddUser.jsx';
 import Buildings from './pages/Buildings.jsx';
 import BuildingForm from './pages/BuildingForm.jsx';
 import Reports from './pages/Reports.jsx';
@@ -69,6 +70,7 @@ export default function App() {
         }
       >
         <Route path="/users" element={<Users />} />
+        <Route path="/users/new" element={<AddUser />} />
         <Route path="/users/:id/edit" element={<EditUser />} />
         <Route path="/buildings" element={<Buildings />} />
         <Route path="/buildings/new" element={<BuildingForm mode="add" />} />

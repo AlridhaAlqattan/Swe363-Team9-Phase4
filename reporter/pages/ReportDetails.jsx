@@ -3,7 +3,7 @@ import { FiArrowLeft, FiStar } from "react-icons/fi";
 
 import { useReporter } from "../context/useReporter.js";
 
-import { findBuilding, formatDate } from "../data/demoData.js";
+import { formatDate } from "../data/demoData.js";
 
 import { StatusBadge, PriorityBadge } from "../components/UI.jsx";
 
@@ -12,7 +12,7 @@ export default function ReportDetails() {
   const { id } = useParams();
 
   // 2. Get reports from Context
-  const { reports } = useReporter();
+  const { reports, findBuilding } = useReporter();
 
   // 3. Find the selected report
   const report = reports.find((item) => item.id === id);

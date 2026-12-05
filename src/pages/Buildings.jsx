@@ -7,6 +7,7 @@ import {
   Alert,
   EmptyRow,
   FilterSelect,
+  LoadError,
   Loading,
   Modal,
   PageHeader,
@@ -30,12 +31,15 @@ export default function Buildings() {
   const [removeError, setRemoveError] = useState('');
   const [removing, setRemoving] = useState(false);
   const [flash, setFlash] = useFlash();
+  const [loadError, setLoadError] = useState('');
 
   function load() {
-    return Promise.all([api.getBuildings(), api.getUsers()]).then(([b, u]) => {
-      setBuildings(b);
-      setUsers(u);
-    });
+    return Promise.all([api.getBuildings(), api.getUsers()])
+      .then(([b, u]) => {
+        setBuildings(b);
+        setUsers(u);
+      })
+      .catch((err) => setLoadError(err.message));
   }
   useEffect(() => {
     load();
@@ -55,6 +59,7 @@ export default function Buildings() {
     setPage(1);
   };
 
+  if (loadError) return <LoadError message={loadError} />;
   if (!buildings) return <Loading />;
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));

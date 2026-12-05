@@ -16,7 +16,6 @@ import {
   FiMenu,
   FiX,
 } from "react-icons/fi";
-import { reporter } from "../data/demoData.js";
 import { useReporter } from "../context/useReporter.js";
 import { useAuth } from '../../src/context/auth.js';
 
@@ -42,15 +41,17 @@ export default function ReporterLayout() {
   const helpButtonRef = useRef(null);
   const helpModalRef = useRef(null);
   const {
+    reporter,
     notifications,
     markNotificationsRead,
     markNotificationRead,
     storageWarning,
+    refresh,
   } = useReporter();
   const location = useLocation();
   const navigate = useNavigate();
   const unread = notifications.filter((note) => !note.read).length;
-  const initials = reporter.name
+  const initials = (reporter?.name || "")
     .split(" ")
     .map((part) => part[0])
     .slice(0, 2)
@@ -194,8 +195,8 @@ export default function ReporterLayout() {
           <div className="profile">
             <span className="avatar">{initials}</span>
             <span>
-              <strong>{reporter.name}</strong>
-              <small>{reporter.role}</small>
+              <strong>{reporter?.name}</strong>
+              <small>{reporter?.role}</small>
             </span>
           </div>
         </div>
@@ -262,9 +263,9 @@ export default function ReporterLayout() {
 
                           setNotificationOpen(false);
 
-                          navigate(
-                            `/reporter/history/${encodeURIComponent(note.reportId)}`,
-                          );
+                          if (note.reportId) {
+                            navigate(`/reporter/history/${encodeURIComponent(note.reportId)}`);
+                          }
                         }}
                       >
                         <span>{note.message}</span>
@@ -289,7 +290,8 @@ export default function ReporterLayout() {
         </header>
         {storageWarning && (
           <div className="warning-banner" role="alert">
-            {storageWarning}
+            {storageWarning} {" "}
+            <button type="button" className="btn btn-secondary btn-small" onClick={refresh}>Retry</button>
           </div>
         )}
         <main
@@ -346,7 +348,7 @@ export default function ReporterLayout() {
 
             <p className="muted">
               For emergencies, contact campus emergency services directly. This
-              is a front-end prototype, not an emergency reporting channel.
+              is a maintenance reporting system, not an emergency reporting channel.
             </p>
 
             {/* Confirmation Button */}

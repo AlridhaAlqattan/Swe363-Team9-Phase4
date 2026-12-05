@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import * as api from '../api/index.js';
 import { PRIORITIES, REPORT_STATUSES, STATUS_HINTS } from '../data/mockData.js';
-import { useAuth } from '../context/auth.js';
 import { TrashIcon, WrenchIcon } from '../components/Icons.jsx';
 import {
   Alert,
   InfoRow,
+  LoadError,
   Loading,
   Modal,
   PageHeader,
@@ -37,7 +37,6 @@ function validate(v, activeTechIds) {
 export default function ReportDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user: admin } = useAuth();
   const [report, setReport] = useState(null);
   const [users, setUsers] = useState([]);
   const [buildings, setBuildings] = useState([]);
@@ -48,6 +47,7 @@ export default function ReportDetail() {
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     Promise.all([api.getReport(id), api.getUsers(), api.getBuildings(), api.getReports()])
@@ -68,12 +68,13 @@ export default function ReportDetail() {
           technicianId: r.technicianId || '',
         });
       })
-      .catch(() => setNotFound(true));
+      .catch((err) => (err.status === 404 || err.message.endsWith('not found') ? setNotFound(true) : setLoadError(err.message)));
   }, [id]);
 
   const technicians = useMemo(() => users.filter((u) => u.role === 'Technician'), [users]);
   const activeTechs = technicians.filter((t) => t.status === 'Active');
 
+  if (loadError) return <LoadError message={loadError} back={{ to: '/reports', label: 'Back to Reports management' }} />;
   if (notFound) {
     return (
       <>
@@ -115,11 +116,10 @@ export default function ReportDetail() {
     }
     setSaving(true);
     try {
-      const { report: after, before, notified } = await api.updateReport(
-        id,
-        { ...values, technicianId: values.technicianId || null },
-        fullName(admin)
-      );
+      const { report: after, before, notified } = await api.updateReport(id, {
+        ...values,
+        technicianId: values.technicianId || null,
+      });
       const parts = [];
       if (before.priority !== after.priority) parts.push(`Priority changed to ${after.priority}`);
       if (before.status !== after.status) parts.push(`status set to ${after.status}`);
@@ -143,15 +143,22 @@ export default function ReportDetail() {
         },
       });
     } catch (err) {
-      setErrors({ form: err.message });
+      const fieldErrors = err.fieldErrors || {};
+      setErrors(Object.keys(fieldErrors).length ? fieldErrors : { form: err.message });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDelete() {
-    await api.deleteReport(id);
-    navigate('/reports', { state: { flash: { title: `Report ${id} deleted`, message: `“${report.title}” was removed from the reports queue.` } } });
+    try {
+      await api.deleteReport(id);
+      navigate('/reports', { state: { flash: { title: `Report ${id} deleted`, message: `“${report.title}” was removed from the reports queue.` } } });
+    } catch (err) {
+      setConfirmDelete(false);
+      setErrors({ form: err.message });
+    }
   }
 
   const errorKeys = Object.keys(errors).filter((k) => k !== 'form');
@@ -259,10 +266,10 @@ export default function ReportDetail() {
           <InfoRow label="Location">
             {building?.name || 'Removed building'} · {report.location}
           </InfoRow>
-          {report.photoName ? (
+          {report.photo ? (
             <figure className="evidence">
-              <img src={`${import.meta.env.BASE_URL}images/${report.photoName}`} alt={`Evidence for ${report.title}`} />
-              <figcaption>Evidence · {report.photoName}</figcaption>
+              <img src={report.photo} alt={`Evidence for ${report.title}`} />
+              <figcaption>Evidence · {report.photoName || 'photo'}</figcaption>
             </figure>
           ) : (
             <InfoRow label="Evidence">No photo attached</InfoRow>

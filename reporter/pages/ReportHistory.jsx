@@ -5,7 +5,6 @@ import { FiArrowRight, FiPlus, FiSearch } from "react-icons/fi";
 import { useReporter } from "../context/useReporter.js";
 
 import {
-  findBuilding,
   formatDate,
   priorities,
   statuses,
@@ -23,7 +22,7 @@ const PAGE_SIZE = 5;
 
 export default function ReportHistory() {
   // Get reports from Context
-  const { reports } = useReporter();
+  const { reports, findBuilding } = useReporter();
 
   // State variables
   const [search, setSearch] = useState("");
@@ -86,9 +85,10 @@ export default function ReportHistory() {
   );
 
   // 3. Pagination
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(sortedReports.length / PAGE_SIZE)));
   const visibleReports = sortedReports.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE,
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
   );
 
   // 4. Reset pagination when filters change
@@ -273,7 +273,7 @@ export default function ReportHistory() {
 
         {/* Pagination */}
         <Pagination
-          current={page}
+          current={currentPage}
           total={sortedReports.length}
           pageSize={PAGE_SIZE}
           onChange={setPage}

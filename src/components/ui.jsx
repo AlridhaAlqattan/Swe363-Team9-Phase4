@@ -305,6 +305,26 @@ export function Modal({ open, onClose, children, labelledBy }) {
   );
 }
 
+// ---- Load error (server down, network problem, …) --------------------------
+export function LoadError({ title = 'Couldn’t load this page', message, back }) {
+  return (
+    <>
+      {back && <PageHeader title={title} back={back} />}
+      <Alert
+        tone="error"
+        title={back ? message : title}
+        action={
+          <button className="btn btn--secondary" onClick={() => window.location.reload()}>
+            Try again
+          </button>
+        }
+      >
+        {back ? null : message}
+      </Alert>
+    </>
+  );
+}
+
 // ---- Loading ---------------------------------------------------------------
 export function Loading() {
   return <div className="loading">Loading…</div>;

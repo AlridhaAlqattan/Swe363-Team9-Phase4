@@ -21,10 +21,12 @@ export default function RatingPage() {
   const [comment, setComment] = useState("");
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
 
   // 5. Handle form submission
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (saving) return;
 
     const nextErrors = {};
 
@@ -52,17 +54,16 @@ export default function RatingPage() {
       return;
     }
 
-    // Save the rating
-    const saved = rateReport(id, Number(score), comment);
-
-    // Check whether saving succeeded
-    if (!saved) {
-      setMessage("Could not save the rating. Please try again.");
-      return;
+    setSaving(true);
+    try {
+      await rateReport(id, Number(score), comment);
+      navigate(`/reporter/history/${encodeURIComponent(id)}/rated`);
+    } catch (error) {
+      setErrors(error.fieldErrors || {});
+      setMessage(error.message || "Could not save the rating. Please try again.");
+    } finally {
+      setSaving(false);
     }
-
-    // Navigate to confirmation page
-    navigate(`/reporter/history/${encodeURIComponent(id)}/rated`);
   }
 
   // 6. Report not found
@@ -211,8 +212,8 @@ export default function RatingPage() {
               Back
             </Link>
 
-            <button className="btn btn-primary" type="submit">
-              Save Rating
+            <button className="btn btn-primary" type="submit" disabled={saving}>
+              {saving ? "Saving…" : "Save Rating"}
             </button>
           </div>
         </footer>
