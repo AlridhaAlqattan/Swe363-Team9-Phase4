@@ -54,4 +54,5 @@
 - "Write the README for this project."
 - "Write the AI usage file for this project."
 
-
+## Phase 6 – Deployment
+- AI was used to suggest ideas for the showcase video.
